@@ -1,0 +1,4 @@
+name: ergoastra_layer_sync
+build:
+  cmake: .
+  kconfig: Kconfig

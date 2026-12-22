@@ -1,0 +1,15 @@
+description: Local-only mode switch behavior (DUAL24 left toggle key)
+
+compatible: "zmk,behavior-mode-local"
+
+include: behavior-metadata.yaml
+
+properties:
+  "#binding-cells":
+    type: int
+    required: true
+    const: 2
+
+binding-cells:
+  - param1
+  - param2

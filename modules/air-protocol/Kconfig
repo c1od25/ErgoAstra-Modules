@@ -1,0 +1,18 @@
+config ERGOASTRA_EAP4
+    bool "EAP4 authenticated frame and input recovery codec"
+    depends on MBEDTLS_BUILTIN && MBEDTLS_CIPHER_AES_ENABLED
+    select MBEDTLS_CIPHER
+    select MBEDTLS_CIPHER_CCM_ENABLED
+    select MBEDTLS_CMAC
+    select MBEDTLS_ENABLE_HEAP
+    select MBEDTLS_INIT
+    help
+      Pairwise authentication, frame codec and bounded input recovery.
+      Does not select a radio or product configuration.
+
+config ERGOASTRA_EAP4_UNIFIED
+    bool "EAP4 unified candidate"
+    depends on ERGOASTRA_EAP4
+    help
+      Share authenticated input and management sessions without requiring
+      the optional cross-device layer transport.

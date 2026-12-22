@@ -1,0 +1,77 @@
+menu "Three-mode policy"
+
+config ZMK_TRIMODE
+    bool "USB/RF24/BLE mode policy"
+    default n
+
+comment "Legacy tri-mode roles (BLE-split halves + dongle,保留未用)"
+config ZMK_TRIMODE_LEGACY_DUAL_ROLE
+    bool "This board flips between central and peripheral roles (board A)"
+    default n
+
+config ZMK_TRIMODE_LEGACY_HALF
+    bool "This board is a fixed peripheral half (board B)"
+    default n
+
+config ZMK_TRIMODE_LEGACY_DONGLE
+    bool "This board is the RF24 dongle central (board C)"
+    default n
+
+comment "Standalone switchable half switching (DUAL24, current)"
+config ZMK_TRIMODE_STANDALONE_HALF
+    bool "Half switches split role at runtime (DUAL24 base, left or right)"
+    default n
+    depends on ZMK_TRIMODE
+    help
+      Base switch for a standalone switchable half (rf_left / rf_right):
+      DONGLE (RF24 peripheral behind the dongle receiver) vs local central.
+      Alone it cycles two states (DONGLE/WIRED, BLE rejected); with
+      ZMK_TRIMODE_HOST_HALF or ZMK_SPLIT_BLE it cycles three
+      (DONGLE/WIRED/BLE). BLE split peripherals keep the left-only host
+      endpoint switch disabled. Boot
+      default stays DONGLE. Requires ZMK_SPLIT_DUAL_ROLE + ZMK_SPLIT_WIRED
+      on the half (wired exists only to satisfy the dual-role dependency;
+      keep its priority below RF24). rf_left and rf_right are independent
+      peripherals (LAB_RF24_PERIPHERAL_ID 0 / 1) feeding one dongle.
+
+config ZMK_TRIMODE_SWITCH_GUARD_MS
+    int "Minimum interval between accepted standalone mode requests (ms)"
+    range 0 1000
+    default 500
+    depends on ZMK_TRIMODE_STANDALONE_HALF
+    help
+      Suppress duplicate requests from key behavior and transport interception.
+      Hardware selectors may use a shorter interval and retry the final mode.
+
+config ZMK_TRIMODE_EXTERNAL_MODE_LEDS
+    bool "Mode LEDs are owned by the consuming configuration"
+    default n
+    depends on ZMK_TRIMODE_STANDALONE_HALF
+    help
+      Do not compile or call the three-mode module's built-in direct mode LED
+      implementation. Use this when a shield/configuration owns the mode LED
+      nodes and provides its own mode display implementation.
+
+config ZMK_TRIMODE_HOST_HALF
+    bool "Left half cycles wired-USB / RF24 / BLE (standalone tri-mode)"
+    default n
+    depends on ZMK_TRIMODE
+    select ZMK_TRIMODE_STANDALONE_HALF
+    help
+      Extends the DUAL24 left-half toggle to three states, cycled by the
+      same A key: DONGLE (RF24 peripheral) -> WIRED (split central,
+      BT on, USB endpoint) -> BLE (split central, BT on, BLE endpoint).
+      Needs CONFIG_ZMK_BLE on the left. Split BLE availability follows
+      the selected mode and ZMK_TRIMODE_BLE_CENTRAL role. BT stays on in all modes (stock advertising; pairing
+      in DONGLE yields no keys). W+S combo clears bonds for re-pairing.
+      Third LED (mode_led_ble) shows BLE mode.
+
+config ZMK_TRIMODE_BLE_CENTRAL
+    bool "This dual-role board is the BLE split central"
+    default n
+    depends on ZMK_TRIMODE_STANDALONE_HALF
+    help
+      Select this on the half that connects to the host and to the other
+      half as a BLE split peripheral. LABS3 selects it on left only.
+
+endmenu

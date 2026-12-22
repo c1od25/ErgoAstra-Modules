@@ -1,0 +1,4 @@
+name: zmk-feature-split-aux
+build:
+  cmake: .
+  kconfig: Kconfig

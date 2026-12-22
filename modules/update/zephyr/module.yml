@@ -1,0 +1,4 @@
+name: ergoastra-update
+build:
+  cmake: .
+  kconfig: Kconfig

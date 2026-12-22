@@ -1,0 +1,19 @@
+menu "Split auxiliary control module"
+
+config ZMK_SPLIT_BLE_AUX_CONTROL
+    bool "Enable encrypted BLE split auxiliary controls"
+    depends on ZMK_SPLIT_DUAL_ROLE
+    help
+      Auxiliary commands use an encrypted GATT indication; regular key events
+      remain gated by the selected transport. Both halves must enable this.
+
+config ZMK_SPLIT_BLE_AUX_BACKGROUND_LINK
+    bool "Keep the auxiliary split link in non-BLE modes"
+    depends on ZMK_SPLIT_BLE_AUX_CONTROL
+    default y
+    help
+      Keep the host HID half connected to its split peer in all runtime modes.
+      Disable on both halves to scan, advertise and connect only when the BLE
+      split transport is selected. Auxiliary controls then require BLE mode.
+
+endmenu

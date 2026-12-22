@@ -1,0 +1,8 @@
+.local/
+build/
+__pycache__/
+*.uf2
+*.bin
+*.zip
+eap4_root.h
+air.conf

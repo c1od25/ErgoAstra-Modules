@@ -1,0 +1,15 @@
+description: Clear BLE bonds for re-pairing (DUAL24 tri-mode left)
+
+compatible: "zmk,behavior-ble-clear"
+
+include: behavior-metadata.yaml
+
+properties:
+  "#binding-cells":
+    type: int
+    required: true
+    const: 2
+
+binding-cells:
+  - param1
+  - param2

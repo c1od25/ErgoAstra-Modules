@@ -1,0 +1,4 @@
+name: ergoastra_air_protocol
+build:
+  cmake: .
+  kconfig: Kconfig
