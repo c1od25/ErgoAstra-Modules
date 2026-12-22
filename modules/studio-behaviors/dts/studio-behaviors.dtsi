@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: MIT */
+#pragma once
+#ifndef ZMK_BEHAVIORS_KEEP_ALL
+#define ZMK_BEHAVIORS_KEEP_ALL
+#endif
+#include <behaviors.dtsi>
+#include <dt-bindings/zmk/bt.h>
+#include <dt-bindings/zmk/outputs.h>
+#include <dt-bindings/zmk/studio-behaviors.h>
+
+/* Keep the node name (persisted Studio identity), label and binding cells.
+ * The original ZMK drivers are DT-gated and won't claim these nodes. */
+&out { compatible = "studio,behavior-outputs"; };
+&bt { compatible = "studio,behavior-bluetooth"; };
+
+/ {
+    behaviors {
+        host_bt: lab_bt: lab_bt {
+            compatible = "lab,behavior-bluetooth";
+            display-name = "Bluetooth Hosts";
+            #binding-cells = <1>;
+        };
+        mode: behavior_mode {
+            compatible = "zmk,behavior-mode";
+            display-name = "Mode (Connected Halves)";
+            #binding-cells = <2>;
+        };
+        modelocal: behavior_mode_local {
+            compatible = "zmk,behavior-mode-local";
+            display-name = "Mode (Source Half)";
+            #binding-cells = <2>;
+        };
+        bleclr: behavior_ble_clear {
+            compatible = "zmk,behavior-ble-clear";
+            display-name = "Clear Current BLE Pairing";
+            #binding-cells = <2>;
+        };
+    };
+};

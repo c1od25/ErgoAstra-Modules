@@ -1,0 +1,3 @@
+description: Split output selection with Studio metadata
+compatible: "studio,behavior-outputs"
+include: one_param.yaml

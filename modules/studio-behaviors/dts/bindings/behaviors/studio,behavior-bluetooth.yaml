@@ -1,0 +1,3 @@
+description: Host Bluetooth profiles with shared Studio metadata
+compatible: "studio,behavior-bluetooth"
+include: two_param.yaml

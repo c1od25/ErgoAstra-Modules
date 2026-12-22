@@ -1,0 +1,26 @@
+menuconfig ZMK_STUDIO_BEHAVIORS
+    bool "Studio split behavior adapters"
+    default y if DT_HAS_STUDIO_BEHAVIOR_OUTPUTS_ENABLED
+    depends on ZMK_TRIMODE && ZMK_SPLIT
+    select ZMK_BEHAVIOR_METADATA
+
+if ZMK_STUDIO_BEHAVIORS
+
+config ZMK_STUDIO_BEHAVIORS_RADIO
+    bool "Resolve output selection on the active wireless receiver"
+    default y if LAB_RF24_KEYMAP_SYNC
+    depends on LAB_RF24_KEYMAP_SYNC
+
+config ZMK_STUDIO_BEHAVIORS_PROFILES
+    int "Host BLE slots advertised on every device"
+    range 1 16
+    default 3
+
+config ZMK_STUDIO_BEHAVIORS_ESB_LABEL
+    bool "Use ESB label for 2.4 GHz output"
+    default y if LAB_RF24_NATIVE_ESB
+
+config ZMK_STUDIO_BEHAVIORS_OUT_NONE
+    bool "Keep the legacy No Output binding on standalone halves"
+
+endif

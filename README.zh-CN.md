@@ -13,6 +13,7 @@
 
 | 模块 | 功能 |
 |---|---|
+| [studio-behaviors](modules/studio-behaviors) | Studio 键位行为与设备树绑定 |
 | [trimode](modules/trimode) | 选择 USB、低功耗蓝牙或接收器模式 |
 | [layer-sync](modules/layer-sync) | 处理输出路径切换和跨半区的图层按住状态 |
 | [split-aux](modules/split-aux) | 管理蓝牙设备发现和连接生命周期 |
@@ -23,6 +24,6 @@
 
 ## 许可
 
-原创代码采用 [MIT 许可](LICENSE)。请保留 [ZMK 的 MIT 许可声明](ZMK-LICENSE)、[trimode](modules/trimode/LICENSE)、[split-aux](modules/split-aux/LICENSE)、[RF24](modules/rf24/LICENSE) 和 [ESB](modules/esb/LICENSE) 的独立声明及文件头。`wireless` 目录仅含 MIT 许可的接口，未包含 GPL 适配层。请遵守 [ZMK 洁净室开发规则](CONTRIBUTING.zh-CN.md)。
+带有 Apache-2.0 文件头的外部模块文件遵循 [Apache-2.0](LICENSE-APACHE)。原创代码采用 [MIT 许可](LICENSE)。请保留 [ZMK 的 MIT 许可声明](ZMK-LICENSE)、[trimode](modules/trimode/LICENSE)、[split-aux](modules/split-aux/LICENSE)、[RF24](modules/rf24/LICENSE) 和 [ESB](modules/esb/LICENSE) 的独立声明及文件头。`wireless` 目录仅含 MIT 许可的接口，未包含 GPL 适配层。请遵守 [ZMK 洁净室开发规则](CONTRIBUTING.zh-CN.md)。
 
 [贡献指南](CONTRIBUTING.zh-CN.md) · [安全政策](SECURITY.zh-CN.md)

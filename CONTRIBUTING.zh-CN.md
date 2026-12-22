@@ -10,3 +10,5 @@
 请使用虚构的标识符。不要提交设备存储镜像、凭据、日志、构建产物、专有 SDK 或未经授权的素材。请在拉取请求中列出来源、作者、许可证和修改内容，保留上游声明，并确认你有权按照相关文件的许可条款提交这些内容。
 
 涉及 ZMK 的工作（包括使用 AI 辅助的部分）须遵守[洁净室开发要求](https://zmk.dev/docs/development/contributing/clean-room)。开发 ZMK 功能时，不得研读 GPL 源码或复用非 MIT 许可的实现。桌面端代码应独立维护。
+
+[贡献者环境搭建](https://github.com/c1od25/ErgoAstra/blob/main/DEVELOPMENT.zh-CN.md)

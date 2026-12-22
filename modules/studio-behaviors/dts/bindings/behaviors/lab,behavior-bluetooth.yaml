@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: ErgoAstra Bluetooth host profile control
+
+compatible: "lab,behavior-bluetooth"
+
+include: one_param.yaml

@@ -13,6 +13,7 @@
 
 | Module | Responsibility |
 |---|---|
+| [studio-behaviors](modules/studio-behaviors) | Studio behaviors and devicetree bindings |
 | [trimode](modules/trimode) | USB, Bluetooth LE and receiver mode selection |
 | [layer-sync](modules/layer-sync) | Route changes and held layers across halves |
 | [split-aux](modules/split-aux) | BLE discovery and connection lifetime |
@@ -23,6 +24,6 @@ These are source excerpts for integration with ZMK and Zephyr. SDKs, board manif
 
 ## License
 
-[MIT](LICENSE) for original work. Preserve [ZMK's MIT notice](ZMK-LICENSE), local notices for [trimode](modules/trimode/LICENSE), [split-aux](modules/split-aux/LICENSE), [RF24](modules/rf24/LICENSE) and [ESB](modules/esb/LICENSE), and file headers. The `wireless` directory contains only the MIT interface. No GPL adapter is included. Follow [ZMK clean-room rules](CONTRIBUTING.md).
+[MIT](LICENSE) for original work. Files marked Apache-2.0 in external modules retain [Apache-2.0](LICENSE-APACHE). Preserve [ZMK's MIT notice](ZMK-LICENSE), local notices for [trimode](modules/trimode/LICENSE), [split-aux](modules/split-aux/LICENSE), [RF24](modules/rf24/LICENSE) and [ESB](modules/esb/LICENSE), and file headers. The `wireless` directory contains only the MIT interface. No GPL adapter is included. Follow [ZMK clean-room rules](CONTRIBUTING.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
