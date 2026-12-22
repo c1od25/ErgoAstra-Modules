@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: MIT */
+#pragma once
+#define RF24_BUFFERED_PRX IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+#define RF24_SNAP_POS_MAX 48u
+#define RF24_AIR_PKT_LEN 28u
+#define RF24_POS_KEEPALIVE 0xffu
+#define RF24_POS_BATTERY 0xfeu
+#define RF24_HB_IDLE 0x40u
+#define RF24_SNAP_MAGIC 0xa6u

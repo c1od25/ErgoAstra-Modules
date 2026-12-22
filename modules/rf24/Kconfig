@@ -1,0 +1,321 @@
+# EA3 RF24 module Kconfig (sourced by Zephyr module integration)
+
+menu "EA3 RF24"
+
+comment "RF link (air params, shared by all variants)"
+config LAB_RF24
+    bool "EA3 RF24 split transport"
+    select ZMK_TRIMODE
+    default n
+
+choice LAB_RF24_PRESET_ROLE
+    prompt "EA3 RF24 role preset"
+    depends on LAB_RF24
+    optional
+
+config LAB_RF24_PRESET_LEFT
+    bool "Left half"
+
+config LAB_RF24_PRESET_RIGHT
+    bool "Right half"
+
+config LAB_RF24_PRESET_DONGLE
+    bool "Dongle"
+
+endchoice
+
+config LAB_RF24_PRESET_ACTIVE
+    bool
+    default y if LAB_RF24_PRESET_LEFT || LAB_RF24_PRESET_RIGHT || LAB_RF24_PRESET_DONGLE
+
+# These are module-wide defaults rather than forced selections: a product
+# configuration can still explicitly disable or replace any of them.
+configdefault MBEDTLS
+    default y if LAB_RF24_PRESET_ACTIVE
+
+choice MBEDTLS_IMPLEMENTATION
+    default MBEDTLS_BUILTIN if LAB_RF24_PRESET_ACTIVE
+endchoice
+
+configdefault MBEDTLS_CIPHER_AES_ENABLED
+    default y if LAB_RF24_PRESET_ACTIVE
+
+configdefault MBEDTLS_AES_ROM_TABLES
+    default y if LAB_RF24_PRESET_ACTIVE
+
+configdefault MBEDTLS_AES_FEWER_TABLES
+    default n if LAB_RF24_EAP4_INPUT
+    default y if LAB_RF24_PRESET_ACTIVE
+
+configdefault ENTROPY_GENERATOR
+    default y if LAB_RF24_PRESET_ACTIVE
+
+config LAB_RF24_CHANNEL
+    int "RF24 channel (2400 + N MHz)"
+    range 0 83
+    default 80
+    depends on LAB_RF24
+
+config LAB_RF24_BITRATE_2M
+    bool "2 Mbps air rate (n = 1 Mbps, +3 dB sensitivity)"
+    default y
+    depends on LAB_RF24
+
+config LAB_RF24_TX_POWER_DBM
+    int "TX power in dBm (0, -6, -12 or -18)"
+    default 0
+    depends on LAB_RF24
+
+config LAB_RF24_AUTO_RETR_COUNT
+    int "Hardware auto-retransmit count ARC (0-15)"
+    range 0 15
+    default 8
+    depends on LAB_RF24
+
+config LAB_RF24_AUTO_RETR_DELAY_US
+    int "Auto-retransmit delay ARD in us (250-4000, steps of 250)"
+    range 250 4000
+    default 500
+    depends on LAB_RF24
+
+config LAB_RF24_KEY_SW_RETRY_COUNT
+    int "Software retransmit limit for key edges"
+    range 0 15
+    default 2
+    depends on LAB_RF24
+    help
+      Request an ACK on each attempt, with radio auto-retransmission disabled.
+      Reevaluate the channel on every attempt when hopping is enabled.
+      With stay-channel enabled, keep the last acknowledged channel until
+      the consecutive miss limit is reached.
+
+config LAB_RF24_EAP4_INPUT
+    bool "EA3 per-kit EAP4 input candidate"
+    depends on ERGOASTRA_EAP4 && LAB_RF24_STAY_CHANNEL && LAB_RF24_KEYMAP_SYNC && ENTROPY_GENERATOR
+    help
+      Use dedicated per-half pipes for keyboard traffic. Keep management on pipe zero.
+
+config LAB_RF24_EDGE_HISTORY
+    bool "Recover missed key transitions from recent ordered edges"
+    depends on LAB_RF24 && LAB_RF24_CRYPTO && LAB_RF24_HOPPING
+    help
+      Carry recent key edges in each key frame and replay the tail on spaced
+      deadlines. Enable on both halves and their matching receiver.
+
+config LAB_RF24_TX_REDUNDANCY
+    int "Blind software repetitions per event (1-4)"
+    range 1 4
+    default 1 if LAB_RF24_PRESET_ACTIVE
+    default 2
+    depends on LAB_RF24
+
+config LAB_RF24_REDUNDANCY_GAP_MS
+    int "Gap between repetitions in ms (0-10)"
+    range 0 10
+    default 0 if LAB_RF24_PRESET_ACTIVE
+    default 1
+    depends on LAB_RF24
+
+config LAB_RF24_KEYS_PER_HEARTBEAT
+    int "Max keys sent before a heartbeat/snapshot slot (1-32)"
+    range 1 32
+    default 4
+    depends on LAB_RF24
+
+config LAB_RF24_NRF24_PRX
+    bool "Use nRF24L01 as the RF24 central receiver"
+    default y if LAB_RF24_PRESET_DONGLE
+    default n
+    depends on LAB_RF24
+
+config LAB_RF24_RX_STACK_SIZE
+    int "nRF24L01 receiver thread stack size"
+    range 1024 16384
+    default 1024
+    depends on LAB_RF24_NRF24_PRX
+    help
+      Stack for polling the external radio through the platform SPI driver
+      and producing receiver diagnostics. ESP32-S3 needs more space than
+      the original Cortex-M configuration, especially with immediate logs.
+
+config LAB_RF24_PRIORITY
+    int "Split transport priority (lower wins)"
+    default 0 if LAB_RF24_PRESET_ACTIVE
+    default 2
+    depends on LAB_RF24
+
+config LAB_RF24_PERIPHERAL_ID
+    int "This half's source id (0=left, 1=right)"
+    range 0 1
+    default 0 if LAB_RF24_PRESET_LEFT
+    default 1 if LAB_RF24_PRESET_RIGHT
+    default 0
+    depends on LAB_RF24
+
+config LAB_RF24_POSITION_OFFSET
+    int "Global keymap position offset removed before RF24 TX"
+    range 0 95
+    default 0 if LAB_RF24_PRESET_LEFT
+    default 36 if LAB_RF24_PRESET_RIGHT
+    default 0
+    depends on LAB_RF24 && !LAB_RF24_NRF24_PRX
+    help
+      Compress this half's global ZMK keymap positions into the 0..47 RF24
+      snapshot window. The central must apply the matching source offset.
+
+config LAB_RF24_SOURCE1_POSITION_OFFSET
+    int "Global position offset applied to RF24 source 1"
+    range 0 95
+    default 36 if LAB_RF24_PRESET_DONGLE
+    default 0
+    depends on LAB_RF24 && LAB_RF24_NRF24_PRX
+    help
+      Restore source 1 keymap positions after the peripheral compresses them.
+
+config LAB_RF24_KEEPALIVE_MS
+    int "Peripheral heartbeat interval (ms)"
+    default 200 if LAB_RF24_PRESET_ACTIVE
+    default 500
+    depends on LAB_RF24
+
+config LAB_RF24_IDLE_KEEPALIVE_MS
+    int "Peripheral heartbeat interval while ZMK activity is idle (ms)"
+    range 200 60000
+    default 1500
+    depends on LAB_RF24
+    help
+      When ZMK activity is IDLE (CONFIG_ZMK_IDLE_TIMEOUT, default 30 s) and no
+      key is held or queued, a half that owns the radio stretches its heartbeat
+      to this interval. Keep it below SEEN_WINDOW_MS (default 2 s) so the
+      central keeps the source online; a held key or a queued event forces the
+      normal KEEPALIVE_MS interval.
+
+config LAB_RF24_DYNAMIC_KEEPALIVE_TIMER
+    bool "Change the keepalive timer period while idle"
+    default y if LAB_RF24_PRESET_ACTIVE
+    default n
+    depends on LAB_RF24
+    help
+      Use IDLE_KEEPALIVE_MS for the wakeup timer while the half is idle,
+      instead of continuing to enqueue discarded 200 ms ticks. This does not
+      change the wire heartbeat policy; it only removes unnecessary wakeups.
+
+config LAB_RF24_BATT_REPLAY_MS
+    int "Peripheral battery re-broadcast interval (ms)"
+    range 100 600000
+    default 500 if LAB_RF24_PRESET_ACTIVE
+    default 10000
+    depends on LAB_RF24
+    help
+      The central caches each peripheral's battery level in RAM and updates
+      it only when a battery packet arrives. A central reboot loses that
+      cache, and the half emits a battery packet only when its rounded level
+      changes, so the level can stay unknown indefinitely. The half replays
+      its last known level every this many milliseconds (and once on
+      transport enable), so a rebooted dongle recovers within one interval.
+      The replay only sets a flag under the state spinlock; it never sends
+      from the key/mode path, so mode switching is never blocked by it.
+
+config LAB_RF24_SEEN_WINDOW_MS
+    int "Central marks a source offline after this much silence (ms)"
+    default 2000 if LAB_RF24_PRESET_ACTIVE
+    default 2000
+    depends on LAB_RF24
+
+config LAB_NRF24L01_INIT_LOG
+    bool "Log nRF24L01 register dump after init"
+    default n
+    depends on LAB_RF24
+
+config LAB_RF24_CRYPTO
+    bool "AES-128-CCM air encryption + 64-bit MIC (software mbedTLS AES)"
+    default y if LAB_RF24_PRESET_ACTIVE
+    default n
+    depends on LAB_RF24
+    depends on MBEDTLS_BUILTIN && MBEDTLS_CIPHER_AES_ENABLED
+    help
+      Uses the existing pinned mbedTLS software AES implementation, not
+      Nordic ECB registers. Enable MBEDTLS, MBEDTLS_BUILTIN and
+      MBEDTLS_CIPHER_AES_ENABLED in the board configuration. ROM tables
+      with MBEDTLS_AES_FEWER_TABLES avoid runtime table RAM and keep the
+      backend small. The existing CCM wire format and nonce are unchanged.
+
+config LAB_RF24_TOGGLE_POS
+    int "Keymap position of the dedicated DUAL24 mode toggle key"
+    range 0 255
+    default 255 if LAB_RF24_PRESET_LEFT || LAB_RF24_PRESET_RIGHT
+    default 4
+    depends on ZMK_TRIMODE_STANDALONE_HALF
+    help
+      Optional legacy key-position toggle intercepted by the peripheral
+      transport without forwarding it over RF. EA3 half presets use 255
+      to disable this path; the hardware mode selector owns mode changes.
+
+endmenu
+
+config LAB_RF24_WIRELESS_SETTINGS
+    bool "EA3 Studio wireless settings synchronization"
+    default y if LAB_STUDIO && LAB_RF24_NRF24_PRX && !LAB_ESP32S3_SETTINGS_RESET
+    default y if LAB_RF24_KEYMAP_SYNC && !ZMK_SPLIT_ROLE_CENTRAL
+    depends on LAB_RF24 && LAB_RF24_CRYPTO && SETTINGS
+    depends on !SETTINGS_NONE
+    depends on !ZMK_SPLIT_ROLE_CENTRAL || LAB_RF24_NRF24_PRX
+    select MBEDTLS_CIPHER
+    select MBEDTLS_CMAC
+    select MBEDTLS_ENABLE_HEAP
+    select MBEDTLS_INIT
+
+config LAB_RF24_KEYMAP_SYNC
+    bool "EA3 receiver-authoritative keymap synchronization over RF24"
+    select ZMK_BEHAVIOR_METADATA
+    select ZMK_BEHAVIOR_LOCAL_IDS
+    select ZMK_KEYMAP_SETTINGS_STORAGE
+    select ZMK_KEYMAP_LAYER_REORDERING
+    select ZMK_KEYMAP_CONFIG_SYNC
+    depends on LAB_RF24 && LAB_RF24_CRYPTO && SETTINGS
+    depends on !ZMK_SPLIT_ROLE_CENTRAL || LAB_RF24_NRF24_PRX
+    help
+      Requires a hardware entropy device on the dongle. Enable on all three
+      images. Halves sync only in 2.4G mode and do not need Studio RPC.
+
+config LAB_RF24_SYNC_REQUEST_RETR_COUNT
+    int "Hardware retransmit limit for normal synchronization requests"
+    range 0 15
+    default 2
+    depends on LAB_RF24_WIRELESS_SETTINGS || LAB_RF24_KEYMAP_SYNC
+
+config LAB_RF24_KEYMAP_RESET
+    bool
+    default y if !ZMK_SPLIT_ROLE_CENTRAL || (SOC_SERIES_ESP32S3 && LAB_STUDIO && HWINFO)
+    depends on LAB_RF24_KEYMAP_SYNC && LAB_RF24_WIRELESS_SETTINGS
+config LAB_RF24_HOPPING
+    bool "Four-channel RF24 hopping"
+    depends on LAB_RF24_WIRELESS_SETTINGS && LAB_RF24_BITRATE_2M && TIMEOUT_64BIT
+    help
+      Hop on 74, 77, 79 and 81. Use on the receiver and both paired halves.
+
+config LAB_RF24_STAY_CHANNEL
+    bool "Stay on a healthy channel before searching again"
+    depends on LAB_RF24_EDGE_HISTORY
+    help
+      Pin the RX channel while authenticated input or keepalives arrive.
+      Search after missed keepalives, with a temporary cooldown for the last
+      channel. Halves remember the channel of their last ACK.
+
+config LAB_RF24_HW_CE
+    bool
+    # The external nRF24 PTX owns TIMER3 and the CE task channels.
+    depends on !LAB_RF24_NRF24_PRX
+    default y if (SOC_NRF52840 && LAB_RF24_EDGE_HISTORY && !ZMK_SPLIT_ROLE_CENTRAL)
+    select NRFX_GPPI
+
+config LAB_RF24_RX_POLL_1MS
+    bool "Check the RX FIFO on a 1 ms cadence"
+    depends on LAB_RF24_NRF24_PRX && TIMEOUT_64BIT
+    help
+      Check the external radio's FIFO on a 1 ms cadence. The radio IRQ
+      remains available for TX completions.
+
+config LAB_RF24_RX_POLL_1MS_IRQ
+    bool "Also wake on the RX IRQ between 1 ms FIFO checks"
+    depends on LAB_RF24_RX_POLL_1MS

@@ -19,11 +19,12 @@
 | [split-aux](modules/split-aux) | 管理蓝牙设备发现和连接生命周期 |
 | [update](modules/update) | 识别固件，处理构建版本变化后的首次启动 |
 | [air-protocol](modules/air-protocol) | 编码数据帧、管理会话状态和恢复输入 |
+| [wireless](modules/wireless) | 两款产品的无线会话、输入、键图和设置传输 |
 
-这些源码用于与 ZMK 和 Zephyr 集成。公开仓不含 SDK、板级清单、完整无线驱动、设备密钥或镜像。公开配置仅保留时序反馈，请勿与其他协议配置混用。仅凭本仓无法构建完整键盘固件。
+在产品仓运行 `./scripts/build.sh`。[构建脚本](scripts/build.py)会拉取[固定版本的依赖](scripts/deps.json)，准备无线后端并在 Docker 中构建各端固件。请妥善保管套件头文件和构建产物。
 
 ## 许可
 
-带有 Apache-2.0 文件头的外部模块文件遵循 [Apache-2.0](LICENSE-APACHE)。原创代码采用 [MIT 许可](LICENSE)。请保留 [ZMK 的 MIT 许可声明](ZMK-LICENSE)、[trimode](modules/trimode/LICENSE)、[split-aux](modules/split-aux/LICENSE)、[RF24](modules/rf24/LICENSE) 和 [ESB](modules/esb/LICENSE) 的独立声明及文件头。`wireless` 目录仅含 MIT 许可的接口，未包含 GPL 适配层。请遵守 [ZMK 洁净室开发规则](CONTRIBUTING.zh-CN.md)。
+带有 Apache-2.0 文件头的外部模块文件遵循 [Apache-2.0](LICENSE-APACHE)。原创代码采用 [MIT 许可](LICENSE)。请保留 [ZMK 的 MIT 许可声明](ZMK-LICENSE)、[trimode](modules/trimode/LICENSE)、[split-aux](modules/split-aux/LICENSE)、[RF24](modules/rf24/LICENSE) 和 [ESB](modules/esb/LICENSE) 的独立声明及文件头。EA3 的 `modules/wireless/rf24` 适配层遵循 [GPL-2.0-only](modules/wireless/rf24/LICENSE)。EAair 的 ESB 补丁与 Nordic 源码适配受 [Nordic 许可](modules/esb/patches/NORDIC-LICENSE)约束，仅用于 Nordic 芯片。请在本地构建，未解决各项许可义务前不要分发链接后的镜像。请遵守 [ZMK 洁净室开发规则](CONTRIBUTING.zh-CN.md)。
 
 [贡献指南](CONTRIBUTING.zh-CN.md) · [安全政策](SECURITY.zh-CN.md)

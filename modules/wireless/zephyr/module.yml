@@ -1,0 +1,4 @@
+name: ergoastra_wireless
+build:
+  cmake: .
+  kconfig: Kconfig

@@ -1,0 +1,62 @@
+From b5a54f9cba3603a3b677e0d0e05f71362a61341b Mon Sep 17 00:00:00 2001
+From: Marcin Jelinski <marcin.jelinski@nordicsemi.no>
+Date: Mon, 9 Nov 2026 14:02:08 +0100
+Subject: [PATCH] esb: Fix timeslot close handling and PPI cleanup in MPSL mode
+
+Ensure `TS_NEXT_ACTION_CLOSE` properly clears peripherals and ends the
+timeslot in `esb_timer_handler()`, and avoid hitting assertions in
+`ts_extend_failed_action()` and `ts_extend_succeeded_action()` when a
+close is requested while an extension is in flight. Also call
+`esb_ppi_disable_all()` before `esb_ppi_deinit()` in `esb_disable()`.
+
+Ref: NCSDK-41357
+
+Signed-off-by: Marcin Jelinski <marcin.jelinski@nordicsemi.no>
+---
+ subsys/esb/esb.c | 13 +++++++++----
+ 1 file changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/subsys/esb/esb.c b/subsys/esb/esb.c
+index 07eb9f06dfdb..fad4378fa57e 100644
+--- a/subsys/esb/esb.c
++++ b/subsys/esb/esb.c
+@@ -1330,16 +1330,14 @@ static void esb_timer_handler(nrf_timer_event_t event_type, void *context)
+ 			break;
+ 		}
+ 		case TS_NEXT_ACTION_RX_LAST:
++		case TS_NEXT_ACTION_CLOSE:
+ 			clear_ts_peripherals();
+ 
++			on_radio_disabled = NULL;
+ 			esb_state = ESB_STATE_WAIT_MPSL;
+ 			ts_return_action.callback_action = MPSL_TIMESLOT_SIGNAL_ACTION_END;
+ 			break;
+ 
+-		case TS_NEXT_ACTION_CLOSE:
+-			/* nothing to do */
+-			break;
+-
+ 		default:
+ 			__ASSERT(false, "Unexpected ts_next_action: %d", ts_next_action);
+ 			break;
+@@ -3233,6 +3231,9 @@ static mpsl_timeslot_signal_return_param_t *ts_extend_failed_action(void)
+ 				 ts_duration_params.rx_tx_sequence - margin);
+ 		break;
+ 	}
++	case TS_NEXT_ACTION_CLOSE:
++		break;
++
+ 	default:
+ 		__ASSERT(false, "Unexpected ts_next_action: %d", ts_next_action);
+ 		break;
+@@ -3260,6 +3261,10 @@ static mpsl_timeslot_signal_return_param_t *ts_extend_succeeded_action(void)
+ 		}
+ 		break;
+ 	}
++	case TS_NEXT_ACTION_CLOSE:
++		/* Clean up is done by on_radio_disabled_suspend */
++		break;
++
+ 	default:
+ 		__ASSERT(false, "Unexpected ts_next_action: %d", ts_next_action);
+ 		break;

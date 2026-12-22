@@ -1,0 +1,66 @@
+{
+  "zephyr": [
+    "zmkfirmware/zephyr",
+    "10ba6d0cb38bc3d258775d27982f707599320085"
+  ],
+  "modules/hal/cmsis": [
+    "zephyrproject-rtos/cmsis",
+    "d1b8b20b6278615b00e136374540eb1c00dcabe7"
+  ],
+  "modules/hal/nordic": [
+    "zephyrproject-rtos/hal_nordic",
+    "37ca068d7b013fb65a2acc9306bffa48a3e72839"
+  ],
+  "modules/hal/espressif": [
+    "zephyrproject-rtos/hal_espressif",
+    "202c59552dc98e5cd02386313e1977ecb17a131f"
+  ],
+  "modules/lib/cmsis_6": [
+    "zephyrproject-rtos/CMSIS_6",
+    "783317a3072554acbac86cca2ff24928cbf98d30"
+  ],
+  "modules/lib/nanopb": [
+    "zephyrproject-rtos/nanopb",
+    "7307ce399b81ddcb3c3a5dc862c52d4754328d38"
+  ],
+  "modules/lib/gui/lvgl": [
+    "zmkfirmware/lvgl",
+    "f1db87ee98f1810328a8419572fa42a3b5f352ae"
+  ],
+  "modules/msgs/zmk-studio-messages": [
+    "zmkfirmware/zmk-studio-messages",
+    "6cb4c283e76209d59c45fbcb218800cd19e9339d"
+  ],
+  "modules/crypto/mbedtls": [
+    "zephyrproject-rtos/mbedtls",
+    "4952e1328529ee549d412b498ea71c54f30aa3b1"
+  ],
+  "modules/crypto/tinycrypt": [
+    "zephyrproject-rtos/tinycrypt",
+    "1012a3ebee18c15ede5efc8332ee2fc37817670f"
+  ],
+  "modules/debug/segger": [
+    "zephyrproject-rtos/segger",
+    "cf56b1d9c80f81a26e2ac5727c9cf177116a4692"
+  ],
+  "modules/lib/picolibc": [
+    "zephyrproject-rtos/picolibc",
+    "82d62ed1ac55b4e34a12d0390aced2dc9af13fc9"
+  ],
+  "nrf": [
+    "badjeff/sdk-nrf",
+    "79530ea5fcd3ead0df25638e9df979c3d71a5c63"
+  ],
+  "nrfxlib": [
+    "nrfconnect/sdk-nrfxlib",
+    "dfadf17305d8f000eda9aa74a5b9ff1c5647a23e"
+  ],
+  "esb": [
+    "nrfconnect/sdk-nrf",
+    "ba167d9f3db4abbdc9b67887ca3ea66c64f2d956"
+  ],
+  "RF24": [
+    "nRF24/RF24",
+    "b11ffc3226ba886f86ac1ca0cd9dc25bb94fd496"
+  ]
+}

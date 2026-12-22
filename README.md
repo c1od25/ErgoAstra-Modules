@@ -19,11 +19,12 @@
 | [split-aux](modules/split-aux) | BLE discovery and connection lifetime |
 | [update](modules/update) | Firmware identity and first boot after a build change |
 | [air-protocol](modules/air-protocol) | Frame encoding, session state and input recovery |
+| [wireless](modules/wireless) | Session, input, keymap and settings transport for both products |
 
-These are source excerpts for integration with ZMK and Zephyr. SDKs, board manifests, complete radio drivers, device keys and images are excluded. The public profile uses timing feedback only. Do not mix it with other protocol profiles. This repository cannot build a complete keyboard on its own.
+Run `./scripts/build.sh` from a product repository. The [build driver](scripts/build.py) fetches [pinned dependencies](scripts/deps.json), prepares the radio backend and builds each role in Docker. Keep kit headers and generated files private.
 
 ## License
 
-[MIT](LICENSE) for original work. Files marked Apache-2.0 in external modules retain [Apache-2.0](LICENSE-APACHE). Preserve [ZMK's MIT notice](ZMK-LICENSE), local notices for [trimode](modules/trimode/LICENSE), [split-aux](modules/split-aux/LICENSE), [RF24](modules/rf24/LICENSE) and [ESB](modules/esb/LICENSE), and file headers. The `wireless` directory contains only the MIT interface. No GPL adapter is included. Follow [ZMK clean-room rules](CONTRIBUTING.md).
+[MIT](LICENSE) for original work. Files marked Apache-2.0 in external modules retain [Apache-2.0](LICENSE-APACHE). Preserve [ZMK's MIT notice](ZMK-LICENSE), local notices for [trimode](modules/trimode/LICENSE), [split-aux](modules/split-aux/LICENSE), [RF24](modules/rf24/LICENSE) and [ESB](modules/esb/LICENSE), and file headers. The EA3 adapter in `modules/wireless/rf24` is [GPL-2.0-only](modules/wireless/rf24/LICENSE). The EAair ESB patch and Nordic source adaptations are subject to [Nordic terms](modules/esb/patches/NORDIC-LICENSE) and limited to Nordic ICs. Build locally; do not distribute linked images without resolving applicable license obligations. Follow [ZMK clean-room rules](CONTRIBUTING.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

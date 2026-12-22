@@ -1,0 +1,12 @@
+# The product mounts its radio configuration at /module.
+source "/module/Kconfig"
+
+config EA_NATIVE_WIRELESS
+    bool
+    default y
+    depends on ERGOASTRA_EAP4_UNIFIED
+
+config EA_REPORT_HZ
+    int "Default wireless key report rate before Studio settings"
+    default 1000
+    range 125 1000

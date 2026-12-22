@@ -1,0 +1,27 @@
+description: Demo nRF24L01(+) SPI radio (PTX/PRX)
+compatible: "lab,nrf24l01"
+
+include: spi-device.yaml
+
+properties:
+  ce-gpios:
+    type: phandle-array
+    required: true
+    description: Chip Enable (CE) pin
+  csn-gpios:
+    type: phandle-array
+    required: true
+    description: SPI chip select, driven by this driver (bus-level cs-gpios unused)
+  irq-gpios:
+    type: phandle-array
+    required: true
+    description: Active-low IRQ for TX completion and RX FIFO wakeup
+  address:
+    type: uint8-array
+    required: false
+    default: [0x99, 0x1A, 0x2B, 0x3C, 0x4D]
+    description: >
+      5-byte on-air address shared by every board on one link.
+      Single source of truth — override per board in the devicetree node,
+      never hardcode in C. The dongle RADIO PRX has no DT radio node and
+      keeps a literal copy (see rf24_radio_prx.c); change both together.
