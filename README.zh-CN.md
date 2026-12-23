@@ -11,13 +11,13 @@
 
 ## 模块架构
 
-EA3 和 EAair 共用连接模式管理模块和 EAP4 协议。构建时根据型号选择对应的 2.4 GHz 无线后端。
+EA3 和 EAair 共用连接模式管理模块和 EAP4 协议。构建时根据型号选择与 2.4 GHz USB 接收器（Dongle）通信的无线后端。
 
 ```mermaid
 flowchart LR
     T["trimode"] --> USB["USB"]
     T --> BLE["BLE"]
-    T -->|2.4 GHz| W["wireless"]
+    T -->|接收器模式| W["wireless"]
     W -->|帧与会话处理| P["air-protocol · EAP4"]
     W -->|EA3| F["rf24"] -->|SPI| A["nRF24L01+"]
     W -->|EAair| E["esb"] --> B["nRF52840 RADIO"]
@@ -28,7 +28,7 @@ flowchart LR
 | EA3 | [rf24](modules/rf24/src/rf24_backend.c) | 通过 [SPI 和 GPIO](modules/rf24/src/nrf24l01_hw.c) 控制外置 nRF24L01+ |
 | EAair | [esb](modules/esb/src/esb_backend.c) | 通过 Nordic ESB 使用 nRF52840 片上 RADIO |
 
-**运行时：** `trimode` 选择 USB、BLE 或接收器模式。接收器模式下，`wireless` 通过 `air-protocol` 处理 EAP4 帧、会话状态和输入恢复。
+**运行时：** `trimode` 选择 USB 直连、BLE 或接收器模式。接收器模式下，`wireless` 通过 `air-protocol` 处理 EAP4 帧、会话状态和输入恢复。
 
 ## 共享模块
 
@@ -45,7 +45,7 @@ flowchart LR
 
 在 EA3 或 EAair 仓库根目录运行 `./scripts/build.sh`。[构建脚本](scripts/build.py)下载[指定版本的依赖](scripts/deps.json)，在 Docker 中分别编译左半区、右半区和接收器固件。请勿公开密钥头文件或生成的固件镜像。
 
-测试模式选择和 EAP4 输入恢复。在仓库根目录运行 `./scripts/test.sh`，无需硬件。
+测试模式选择和 EAP4 输入恢复。在 Modules 仓库根目录运行 `./scripts/test.sh`，无需硬件。
 
 ## 许可
 

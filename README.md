@@ -11,13 +11,13 @@
 
 ## Firmware architecture
 
-EA3 and EAair share the connection mode logic and EAP4 protocol. The build selects a 2.4 GHz radio backend for each model.
+EA3 and EAair share the connection mode logic and EAP4 protocol. The product build selects the radio backend for communication with the 2.4 GHz USB dongle.
 
 ```mermaid
 flowchart LR
     T["trimode"] --> USB["USB"]
     T --> BLE["BLE"]
-    T -->|2.4 GHz| W["wireless"]
+    T -->|Dongle mode| W["wireless"]
     W -->|Frame and session logic| P["air-protocol · EAP4"]
     W -->|EA3| F["rf24"] -->|SPI| A["nRF24L01+"]
     W -->|EAair| E["esb"] --> B["nRF52840 RADIO"]
@@ -28,14 +28,14 @@ flowchart LR
 | EA3 | [rf24](modules/rf24/src/rf24_backend.c) | [SPI and GPIO](modules/rf24/src/nrf24l01_hw.c) control an external nRF24L01+ |
 | EAair | [esb](modules/esb/src/esb_backend.c) | Nordic ESB controls the nRF52840 on-chip radio |
 
-**Runtime:** `trimode` selects USB, BLE or receiver mode. In receiver mode, `wireless` uses `air-protocol` for EAP4 frames, session state and input recovery.
+**Runtime:** `trimode` selects direct USB, BLE or dongle mode. In dongle mode, `wireless` uses `air-protocol` for EAP4 frames, session state and input recovery.
 
 ## Shared modules
 
 | Module | Responsibility |
 |---|---|
 | [studio-behaviors](modules/studio-behaviors) | Studio behaviors and devicetree bindings |
-| [trimode](modules/trimode) | USB, Bluetooth LE and receiver mode selection |
+| [trimode](modules/trimode) | USB, Bluetooth LE and dongle mode selection |
 | [split-aux](modules/split-aux) | BLE discovery and connection lifetime |
 | [update](modules/update) | Firmware identity and first boot after a build change |
 | [air-protocol](modules/air-protocol) | Frame encoding, session state and input recovery |
@@ -43,9 +43,9 @@ flowchart LR
 
 ## Firmware builds
 
-Run `./scripts/build.sh` from the root of the EA3 or EAair repository. The [build script](scripts/build.py) downloads [pinned dependencies](scripts/deps.json) and builds the left half, right half and receiver in Docker. Keep the key header and firmware images private.
+Run `./scripts/build.sh` from the root of the EA3 or EAair repository. The [build script](scripts/build.py) downloads [pinned dependencies](scripts/deps.json) and builds the left half, right half and dongle in Docker. Keep the key header and firmware images private.
 
-Test mode selection and EAP4 input recovery. Run `./scripts/test.sh` at the repository root without hardware.
+Test mode selection and EAP4 input recovery. Run `./scripts/test.sh` at the Modules repository root without hardware.
 
 ## License
 
