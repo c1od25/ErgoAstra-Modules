@@ -5,10 +5,6 @@
 > [!IMPORTANT]
 > This project’s documentation was written with AI assistance. Human editing and proofreading are still pending. The documentation may contain errors or omissions. Read it critically and verify key details before taking action. Human editors will revise and proofread the documents in stages.
 
-Test mode selection and EAP4 input recovery. Run `./scripts/test.sh` at the repository root without hardware.
-
-[Host tests](https://github.com/c1od25/ErgoAstra/blob/main/doc/TESTING.md) · [Architecture and dependencies](https://github.com/c1od25/ErgoAstra/blob/main/doc/ARCHITECTURE.md) · [AI-assisted development](https://github.com/c1od25/ErgoAstra/blob/main/doc/AI_DEVELOPMENT.md)
-
 > **RF performance:** It has not been verified that radio performance meets the intended requirements. No claims are made about range, latency, throughput or reliability.
 
 [Project overview](https://github.com/c1od25/ErgoAstra) · [Upstream credits](https://github.com/c1od25/ErgoAstra/blob/main/doc/CREDITS.md)
@@ -21,6 +17,8 @@ EA3 and EAair share the connection mode logic and EAP4 protocol. The build selec
 |---|---|---|
 | EA3 | [rf24](modules/rf24/src/rf24_backend.c) | [SPI and GPIO](modules/rf24/src/nrf24l01_hw.c) control an external nRF24L01+ |
 | EAair | [esb](modules/esb/src/esb_backend.c) | Nordic ESB controls the nRF52840 on-chip radio |
+
+**Runtime:** `trimode` selects USB, BLE or receiver mode. In receiver mode, `wireless` uses `air-protocol` for EAP4 frames, session state and input recovery.
 
 ## Shared modules
 
@@ -36,6 +34,8 @@ EA3 and EAair share the connection mode logic and EAP4 protocol. The build selec
 ## Firmware builds
 
 Run `./scripts/build.sh` from the root of the EA3 or EAair repository. The [build script](scripts/build.py) downloads [pinned dependencies](scripts/deps.json) and builds the left half, right half and receiver in Docker. Keep the key header and firmware images private.
+
+Test mode selection and EAP4 input recovery. Run `./scripts/test.sh` at the repository root without hardware.
 
 ## License
 
