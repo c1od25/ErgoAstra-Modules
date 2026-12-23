@@ -9,7 +9,16 @@
 
 [Project overview](https://github.com/c1od25/ErgoAstra) · [Upstream credits](https://github.com/c1od25/ErgoAstra/blob/main/CREDITS.md)
 
-## Source guide
+## Firmware architecture
+
+EA3 and EAair share the connection mode logic, layer synchronization and EAP4 protocol. The build selects a 2.4 GHz radio backend for each model.
+
+| Model | Radio backend | Hardware interface |
+|---|---|---|
+| EA3 | [rf24](modules/rf24/src/rf24_backend.c) | [SPI and GPIO](modules/rf24/src/nrf24l01_hw.c) control an external nRF24L01+ |
+| EAair | [esb](modules/esb/src/esb_backend.c) | Nordic ESB controls the nRF52840 on-chip radio |
+
+## Shared modules
 
 | Module | Responsibility |
 |---|---|
@@ -21,10 +30,12 @@
 | [air-protocol](modules/air-protocol) | Frame encoding, session state and input recovery |
 | [wireless](modules/wireless) | Session, input, keymap and settings transport for both products |
 
-Run `./scripts/build.sh` from a product repository. The [build driver](scripts/build.py) fetches [pinned dependencies](scripts/deps.json), prepares the radio backend and builds each role in Docker. Keep kit headers and generated files private.
+## Firmware builds
+
+Run `./scripts/build.sh` from the root of the EA3 or EAair repository. The [build script](scripts/build.py) downloads [pinned dependencies](scripts/deps.json) and builds the left half, right half and receiver in Docker. Keep the key header and firmware images private.
 
 ## License
 
-[MIT](LICENSE) for original work. Files marked Apache-2.0 in external modules retain [Apache-2.0](LICENSE-APACHE). Preserve [ZMK's MIT notice](ZMK-LICENSE), local notices for [trimode](modules/trimode/LICENSE), [split-aux](modules/split-aux/LICENSE), [RF24](modules/rf24/LICENSE) and [ESB](modules/esb/LICENSE), and file headers. EA3 uses a [C driver](modules/rf24/src/nrf24_esb.c) based on Nordic's nRF24L01+ Product Specification v1.0. Update all three roles together. The EAair ESB patch and Nordic source adaptations are subject to [Nordic terms](modules/esb/patches/NORDIC-LICENSE) and limited to Nordic ICs. Build locally; do not distribute linked images without resolving applicable license obligations. Follow [ZMK clean-room rules](CONTRIBUTING.md).
+[MIT](LICENSE) for original work. Files marked Apache-2.0 in external modules retain [Apache-2.0](LICENSE-APACHE). Preserve [ZMK's MIT notice](ZMK-LICENSE), local notices for [trimode](modules/trimode/LICENSE), [split-aux](modules/split-aux/LICENSE), [RF24](modules/rf24/LICENSE) and [ESB](modules/esb/LICENSE), and file headers. EA3 uses a [C driver](modules/rf24/src/nrf24l01_driver.c) based on Nordic's nRF24L01+ Product Specification v1.0. Update all three roles together. The EAair ESB patch and Nordic source adaptations are subject to [Nordic terms](modules/esb/patches/NORDIC-LICENSE) and limited to Nordic ICs. Build locally; do not distribute linked images without resolving applicable license obligations. Follow [ZMK clean-room rules](CONTRIBUTING.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

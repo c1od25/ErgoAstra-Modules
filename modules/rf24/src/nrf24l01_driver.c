@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 #include <zephyr/kernel.h>
-#include "nrf24_esb.h"
+#include "nrf24l01_driver.h"
 #include "nrf24l01_hw.h"
 #include "nrf24l01_regs.h"
 

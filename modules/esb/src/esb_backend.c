@@ -6,7 +6,7 @@
 #include <zephyr/kernel.h>
 
 #include <rf24_radio.h>
-#include "rf24_native_esb.h"
+#include "esb_backend.h"
 
 #define IS_RECEIVER IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
 #define LINK_PIPE 0

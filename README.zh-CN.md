@@ -9,22 +9,33 @@
 
 [项目主页](https://github.com/c1od25/ErgoAstra/blob/main/README.zh-CN.md) · [项目致谢](https://github.com/c1od25/ErgoAstra/blob/main/CREDITS.zh-CN.md)
 
-## 源码导读
+## 模块架构
+
+EA3 和 EAair 共用连接模式管理、图层同步和 EAP4 协议。两款键盘的 2.4 GHz 硬件不同，构建时根据型号选择无线后端。
+
+| 型号 | 无线后端 | 硬件接口 |
+|---|---|---|
+| EA3 | [rf24](modules/rf24/src/rf24_backend.c) | 通过 [SPI 和 GPIO](modules/rf24/src/nrf24l01_hw.c) 控制外置 nRF24L01+ |
+| EAair | [esb](modules/esb/src/esb_backend.c) | 通过 Nordic ESB 使用 nRF52840 片上 RADIO |
+
+## 共享模块
 
 | 模块 | 功能 |
 |---|---|
 | [studio-behaviors](modules/studio-behaviors) | Studio 键位行为与设备树绑定 |
 | [trimode](modules/trimode) | 选择 USB、低功耗蓝牙或接收器模式 |
-| [layer-sync](modules/layer-sync) | 处理输出路径切换和跨半区的图层按住状态 |
-| [split-aux](modules/split-aux) | 管理蓝牙设备发现和连接生命周期 |
+| [layer-sync](modules/layer-sync) | 切换输出设备时同步两侧的图层激活状态 |
+| [split-aux](modules/split-aux) | 蓝牙设备发现、连接与断开 |
 | [update](modules/update) | 识别固件，处理构建版本变化后的首次启动 |
 | [air-protocol](modules/air-protocol) | 编码数据帧、管理会话状态和恢复输入 |
 | [wireless](modules/wireless) | 两款产品的无线会话、输入、键图和设置传输 |
 
-在产品仓运行 `./scripts/build.sh`。[构建脚本](scripts/build.py)会拉取[固定版本的依赖](scripts/deps.json)，准备无线后端并在 Docker 中构建各端固件。请妥善保管套件头文件和构建产物。
+## 固件构建
+
+在 EA3 或 EAair 仓库根目录运行 `./scripts/build.sh`。[构建脚本](scripts/build.py)下载[指定版本的依赖](scripts/deps.json)，在 Docker 中分别编译左半区、右半区和接收器固件。请勿公开密钥头文件或生成的固件镜像。
 
 ## 许可
 
-带有 Apache-2.0 文件头的外部模块文件遵循 [Apache-2.0](LICENSE-APACHE)。原创代码采用 [MIT 许可](LICENSE)。请保留 [ZMK 的 MIT 许可声明](ZMK-LICENSE)、[trimode](modules/trimode/LICENSE)、[split-aux](modules/split-aux/LICENSE)、[RF24](modules/rf24/LICENSE) 和 [ESB](modules/esb/LICENSE) 的独立声明及文件头。EA3 的 [C 驱动](modules/rf24/src/nrf24_esb.c) 依据 Nordic nRF24L01+ 产品规格书 v1.0 实现，三端需成套升级。EAair 的 ESB 补丁与 Nordic 源码适配受 [Nordic 许可](modules/esb/patches/NORDIC-LICENSE)约束，仅用于 Nordic 芯片。请在本地构建，未解决各项许可义务前不要分发链接后的镜像。请遵守 [ZMK 洁净室开发规则](CONTRIBUTING.zh-CN.md)。
+带有 Apache-2.0 文件头的外部模块文件遵循 [Apache-2.0](LICENSE-APACHE)。原创代码采用 [MIT 许可](LICENSE)。请保留 [ZMK 的 MIT 许可声明](ZMK-LICENSE)、[trimode](modules/trimode/LICENSE)、[split-aux](modules/split-aux/LICENSE)、[RF24](modules/rf24/LICENSE) 和 [ESB](modules/esb/LICENSE) 的独立声明及文件头。EA3 的 [C 驱动](modules/rf24/src/nrf24l01_driver.c) 依据 Nordic nRF24L01+ 产品规格书 v1.0 实现，三端需成套升级。EAair 的 ESB 补丁与 Nordic 源码适配受 [Nordic 许可](modules/esb/patches/NORDIC-LICENSE)约束，仅用于 Nordic 芯片。请在本地构建，未解决各项许可义务前不要分发链接后的镜像。请遵守 [ZMK 洁净室开发规则](CONTRIBUTING.zh-CN.md)。
 
 [贡献指南](CONTRIBUTING.zh-CN.md) · [安全政策](SECURITY.zh-CN.md)

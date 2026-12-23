@@ -2,7 +2,7 @@
 #include <errno.h>
 #include <string.h>
 #include <zephyr/kernel.h>
-#include "nrf24_esb.h"
+#include "nrf24l01_driver.h"
 #include <rf24_radio.h>
 
 #define CENTRAL IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
