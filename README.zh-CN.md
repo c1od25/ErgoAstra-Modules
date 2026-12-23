@@ -13,6 +13,16 @@
 
 EA3 和 EAair 共用连接模式管理模块和 EAP4 协议。构建时根据型号选择对应的 2.4 GHz 无线后端。
 
+```mermaid
+flowchart LR
+    T["trimode"] --> USB["USB"]
+    T --> BLE["BLE"]
+    T -->|2.4 GHz| W["wireless"]
+    W -->|帧与会话处理| P["air-protocol · EAP4"]
+    W -->|EA3| F["rf24"] -->|SPI| A["nRF24L01+"]
+    W -->|EAair| E["esb"] --> B["nRF52840 RADIO"]
+```
+
 | 型号 | 无线后端 | 硬件接口 |
 |---|---|---|
 | EA3 | [rf24](modules/rf24/src/rf24_backend.c) | 通过 [SPI 和 GPIO](modules/rf24/src/nrf24l01_hw.c) 控制外置 nRF24L01+ |

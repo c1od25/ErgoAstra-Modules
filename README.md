@@ -13,6 +13,16 @@
 
 EA3 and EAair share the connection mode logic and EAP4 protocol. The build selects a 2.4 GHz radio backend for each model.
 
+```mermaid
+flowchart LR
+    T["trimode"] --> USB["USB"]
+    T --> BLE["BLE"]
+    T -->|2.4 GHz| W["wireless"]
+    W -->|Frame and session logic| P["air-protocol · EAP4"]
+    W -->|EA3| F["rf24"] -->|SPI| A["nRF24L01+"]
+    W -->|EAair| E["esb"] --> B["nRF52840 RADIO"]
+```
+
 | Model | Radio backend | Hardware interface |
 |---|---|---|
 | EA3 | [rf24](modules/rf24/src/rf24_backend.c) | [SPI and GPIO](modules/rf24/src/nrf24l01_hw.c) control an external nRF24L01+ |
