@@ -25,6 +25,6 @@
 
 ## 许可
 
-带有 Apache-2.0 文件头的外部模块文件遵循 [Apache-2.0](LICENSE-APACHE)。原创代码采用 [MIT 许可](LICENSE)。请保留 [ZMK 的 MIT 许可声明](ZMK-LICENSE)、[trimode](modules/trimode/LICENSE)、[split-aux](modules/split-aux/LICENSE)、[RF24](modules/rf24/LICENSE) 和 [ESB](modules/esb/LICENSE) 的独立声明及文件头。EA3 的 `modules/wireless/rf24` 适配层遵循 [GPL-2.0-only](modules/wireless/rf24/LICENSE)。EAair 的 ESB 补丁与 Nordic 源码适配受 [Nordic 许可](modules/esb/patches/NORDIC-LICENSE)约束，仅用于 Nordic 芯片。请在本地构建，未解决各项许可义务前不要分发链接后的镜像。请遵守 [ZMK 洁净室开发规则](CONTRIBUTING.zh-CN.md)。
+带有 Apache-2.0 文件头的外部模块文件遵循 [Apache-2.0](LICENSE-APACHE)。原创代码采用 [MIT 许可](LICENSE)。请保留 [ZMK 的 MIT 许可声明](ZMK-LICENSE)、[trimode](modules/trimode/LICENSE)、[split-aux](modules/split-aux/LICENSE)、[RF24](modules/rf24/LICENSE) 和 [ESB](modules/esb/LICENSE) 的独立声明及文件头。EA3 的 [C 驱动](modules/rf24/src/nrf24_esb.c) 依据 Nordic nRF24L01+ 产品规格书 v1.0 实现，三端需成套升级。EAair 的 ESB 补丁与 Nordic 源码适配受 [Nordic 许可](modules/esb/patches/NORDIC-LICENSE)约束，仅用于 Nordic 芯片。请在本地构建，未解决各项许可义务前不要分发链接后的镜像。请遵守 [ZMK 洁净室开发规则](CONTRIBUTING.zh-CN.md)。
 
 [贡献指南](CONTRIBUTING.zh-CN.md) · [安全政策](SECURITY.zh-CN.md)

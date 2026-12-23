@@ -48,7 +48,7 @@ def dependencies(ws, air):
     checkout(cache / "zmk", "c1od25/zmk", core)
     projects = []
     for name, (repo, sha) in lock.items():
-        if name in ({"RF24", "modules/hal/espressif"} if air else {"esb", "nrf", "nrfxlib"}):
+        if name in ({"modules/hal/espressif"} if air else {"esb", "nrf", "nrfxlib"}):
             continue
         checkout(cache / name, repo, sha)
         if name == "zephyr" or name.startswith("modules/"):
@@ -75,11 +75,6 @@ def dependencies(ws, air):
         run(sys.executable, modules / "esb/scripts/native_esb_compat.py", nrf)
         run("git", "apply", modules / "esb/patches/nordic-esb-close.patch", cwd=nrf,
             env={**os.environ, "GIT_CEILING_DIRECTORIES": str(ws)})
-    else:
-        rf = ws / "rf24"
-        rf.mkdir()
-        for name in ["RF24.cpp", "RF24.h", "RF24_config.h", "nRF24L01.h", "LICENSE"]:
-            shutil.copy2(cache / "RF24" / name, rf)
 
 
 def esp_tools(ws, mounts):
@@ -147,7 +142,7 @@ def build(ws, air, side, key, output):
             conf.append("/repo/config/half.conf")
         conf += ["/air-protocol/eap4.conf", "/air-protocol/unified.conf", "/wireless/native.conf"]
     else:
-        mounts.update({"/rf24-upstream": ws / "rf24", "/aux": modules / "split-aux",
+        mounts.update({"/aux": modules / "split-aux",
                        "/screen": root / "modules/dongle-screen", "/lab-policy": root})
         extras += ["/screen", "/aux"]
         args += ["-DDTS_ROOT=/module", "-DCONFIG_ERGOASTRA_UPDATE=y"]

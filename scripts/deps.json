@@ -58,9 +58,5 @@
   "esb": [
     "nrfconnect/sdk-nrf",
     "ba167d9f3db4abbdc9b67887ca3ea66c64f2d956"
-  ],
-  "RF24": [
-    "nRF24/RF24",
-    "b11ffc3226ba886f86ac1ca0cd9dc25bb94fd496"
   ]
 }
