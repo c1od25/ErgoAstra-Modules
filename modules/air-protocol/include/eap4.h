@@ -12,11 +12,11 @@
 #define EAP4_POSITIONS 48
 
 enum eap4_node { EAP4_LEFT, EAP4_RIGHT, EAP4_RECEIVER };
-enum eap4_type { EAP4_INPUT = 1, EAP4_SNAPSHOT = 2, EAP4_LAYER = 3, EAP4_CONTROL = 4,
+/* Type 3 is reserved. */
+enum eap4_type { EAP4_INPUT = 1, EAP4_SNAPSHOT = 2, EAP4_CONTROL = 4,
                  EAP4_POINTER = 5, EAP4_STATUS = 6, EAP4_KEYMAP = 7, EAP4_SETTINGS = 8,
                  EAP4_TIME = 11 };
 enum eap4_flag { EAP4_MORE = 1, EAP4_ACK_REQUEST = 2 };
-enum eap4_layer_kind { EAP4_STATE, EAP4_POLL };
 
 struct eap4_message {
     uint8_t type, subtype, flags, len;

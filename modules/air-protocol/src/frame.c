@@ -17,9 +17,6 @@ static bool supported(const struct eap4_message *m) {
         return m->subtype <= 1 && m->len >= 10 && m->len <= EAP4_BODY;
     case EAP4_SNAPSHOT:
         return !m->subtype && m->len == 10;
-    case EAP4_LAYER:
-        return (m->subtype == EAP4_STATE && m->len == EAP4_BODY) ||
-               (m->subtype == EAP4_POLL && !m->len);
     case EAP4_STATUS:
         return (!m->subtype && m->len == 2) || (m->subtype == 1 && m->len == 14);
     case EAP4_CONTROL:

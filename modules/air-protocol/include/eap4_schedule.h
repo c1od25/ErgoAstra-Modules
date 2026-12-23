@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* The radio thread drains input and prepares layer ACKs before calling this.
+/* The radio thread drains input and prepares ACKs before calling this.
  * One control transaction at most per pass, rotating first choice on success.
  * The caller rechecks the queue before the next pass. */
 struct eap4_schedule {

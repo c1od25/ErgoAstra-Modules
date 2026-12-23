@@ -3,7 +3,8 @@
 #include "eap4.h"
 
 enum eap4_product { EAP4_EA3 = 1, EAP4_EAAIR = 2 };
-enum eap4_capability { EAP4_KEYS = 1, EAP4_LAYERS = 2, EAP4_FOUR_CHANNEL = 4,
+/* Capability bit 1 is reserved. */
+enum eap4_capability { EAP4_KEYS = 1, EAP4_FOUR_CHANNEL = 4,
                        EAP4_MANAGEMENT = 8 };
 enum eap4_phase { EAP4_OFF, EAP4_WAIT_HELLO, EAP4_HELLO, EAP4_CHALLENGE,
                   EAP4_CONFIRM, EAP4_READY, EAP4_ESTABLISHED };

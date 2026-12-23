@@ -11,7 +11,7 @@
 
 ## Firmware architecture
 
-EA3 and EAair share the connection mode logic, layer synchronization and EAP4 protocol. The build selects a 2.4 GHz radio backend for each model.
+EA3 and EAair share the connection mode logic and EAP4 protocol. The build selects a 2.4 GHz radio backend for each model.
 
 | Model | Radio backend | Hardware interface |
 |---|---|---|
@@ -24,7 +24,6 @@ EA3 and EAair share the connection mode logic, layer synchronization and EAP4 pr
 |---|---|
 | [studio-behaviors](modules/studio-behaviors) | Studio behaviors and devicetree bindings |
 | [trimode](modules/trimode) | USB, Bluetooth LE and receiver mode selection |
-| [layer-sync](modules/layer-sync) | Route changes and held layers across halves |
 | [split-aux](modules/split-aux) | BLE discovery and connection lifetime |
 | [update](modules/update) | Firmware identity and first boot after a build change |
 | [air-protocol](modules/air-protocol) | Frame encoding, session state and input recovery |

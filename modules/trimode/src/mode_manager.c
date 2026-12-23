@@ -93,10 +93,6 @@ __weak void lab_rf24_central_notify_mode_real(uint8_t mode) { ARG_UNUSED(mode); 
 __weak void lab_mode_applied(uint8_t mode) { ARG_UNUSED(mode); }
 #endif
 
-#if IS_ENABLED(CONFIG_ERGOASTRA_LAYER_SYNC_DIRECT)
-#include <layer_mode.h>
-#endif
-
 static int apply_mode(uint8_t mode)
 {
 #if IS_ENABLED(CONFIG_ZMK_TRIMODE_LEGACY_DUAL_ROLE) || IS_ENABLED(CONFIG_ZMK_TRIMODE_STANDALONE_HALF)
@@ -113,11 +109,6 @@ static int apply_mode(uint8_t mode)
                 return err;
             }
         }
-    }
-#endif
-#if IS_ENABLED(CONFIG_ERGOASTRA_LAYER_SYNC_DIRECT)
-    if (mode != LAB_MODE_WIRED) {
-        ls_wired_mode(false);
     }
 #endif
     atomic_set(&current_mode, mode);
@@ -137,9 +128,6 @@ static int apply_mode(uint8_t mode)
             zmk_ble_reconcile_host_mode();
 #endif
             lab_mode_refresh_transports();
-#if IS_ENABLED(CONFIG_ERGOASTRA_LAYER_SYNC_DIRECT)
-            ls_wired_mode(previous_mode == LAB_MODE_WIRED);
-#endif
             return err;
         }
     }
@@ -165,9 +153,6 @@ static int apply_mode(uint8_t mode)
 #endif
 
     lab_rf24_transport_notify_mode();
-#if IS_ENABLED(CONFIG_ERGOASTRA_LAYER_SYNC_DIRECT)
-    ls_wired_mode(mode == LAB_MODE_WIRED);
-#endif
 #if IS_ENABLED(CONFIG_ZMK_TRIMODE_EXTERNAL_MODE_LEDS)
     lab_mode_applied(mode);
 #endif

@@ -11,7 +11,7 @@
 
 ## 模块架构
 
-EA3 和 EAair 共用连接模式管理、图层同步和 EAP4 协议。两款键盘的 2.4 GHz 硬件不同，构建时根据型号选择无线后端。
+EA3 和 EAair 共用连接模式管理模块和 EAP4 协议。构建时根据型号选择对应的 2.4 GHz 无线后端。
 
 | 型号 | 无线后端 | 硬件接口 |
 |---|---|---|
@@ -24,7 +24,6 @@ EA3 和 EAair 共用连接模式管理、图层同步和 EAP4 协议。两款键
 |---|---|
 | [studio-behaviors](modules/studio-behaviors) | Studio 键位行为与设备树绑定 |
 | [trimode](modules/trimode) | 选择 USB、低功耗蓝牙或接收器模式 |
-| [layer-sync](modules/layer-sync) | 切换输出设备时同步两侧的图层激活状态 |
 | [split-aux](modules/split-aux) | 蓝牙设备发现、连接与断开 |
 | [update](modules/update) | 识别固件，处理构建版本变化后的首次启动 |
 | [air-protocol](modules/air-protocol) | 编码数据帧、管理会话状态和恢复输入 |
