@@ -11,4 +11,4 @@ Use synthetic identifiers. Do not commit images of device storage, credentials, 
 
 For ZMK work, follow the [clean-room requirements](https://zmk.dev/docs/development/contributing/clean-room), including AI-assisted work. Do not study GPL source or reuse non-MIT implementations when developing ZMK features. Keep desktop code separate.
 
-[Contributor setup](https://github.com/c1od25/ErgoAstra/blob/main/DEVELOPMENT.md)
+[Contributor setup](https://github.com/c1od25/ErgoAstra/blob/main/doc/DEVELOPMENT.md)

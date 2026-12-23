@@ -7,7 +7,7 @@
 
 > **射频性能：尚未验证射频性能是否符合预期。** 暂不对通信距离、时延、吞吐量或可靠性作出承诺。
 
-[项目主页](https://github.com/c1od25/ErgoAstra/blob/main/README.zh-CN.md) · [项目致谢](https://github.com/c1od25/ErgoAstra/blob/main/CREDITS.zh-CN.md)
+[项目主页](https://github.com/c1od25/ErgoAstra/blob/main/README.zh-CN.md) · [项目致谢](https://github.com/c1od25/ErgoAstra/blob/main/doc/CREDITS.zh-CN.md)
 
 ## 模块架构
 

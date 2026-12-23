@@ -11,4 +11,4 @@
 
 涉及 ZMK 的工作（包括使用 AI 辅助的部分）须遵守[洁净室开发要求](https://zmk.dev/docs/development/contributing/clean-room)。开发 ZMK 功能时，不得研读 GPL 源码或复用非 MIT 许可的实现。桌面端代码应独立维护。
 
-[贡献者环境搭建](https://github.com/c1od25/ErgoAstra/blob/main/DEVELOPMENT.zh-CN.md)
+[贡献者环境搭建](https://github.com/c1od25/ErgoAstra/blob/main/doc/DEVELOPMENT.zh-CN.md)
