@@ -43,6 +43,8 @@ flowchart LR
 
 ## 固件构建
 
+构建脚本在临时目录应用 [ZMK 补丁](scripts/zmk-build.patch)，仅为启用 BLE HID 的目标编译主机广播数据，并让重置固件的模拟矩阵与单个键位绑定一致。缓存源码保持不变。
+
 在 EA3 或 EAair 仓库根目录运行 `./scripts/build.sh`。[构建脚本](scripts/build.py)下载[指定版本的依赖](scripts/deps.json)，在 Docker 中分别编译左半区、右半区和接收器固件。请勿公开密钥头文件或生成的固件镜像。
 
 测试模式选择和 EAP4 输入恢复。在 Modules 仓库根目录运行 `./scripts/test.sh`，无需硬件。

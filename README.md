@@ -43,6 +43,8 @@ flowchart LR
 
 ## Firmware builds
 
+The build applies a [ZMK patch](scripts/zmk-build.patch) in a temporary checkout. It limits host advertising data to BLE HID builds and matches the reset shield’s mock matrix to its single binding. The cached sources stay unchanged.
+
 Run `./scripts/build.sh` from the root of the EA3 or EAair repository. The [build script](scripts/build.py) downloads [pinned dependencies](scripts/deps.json) and builds the left half, right half and dongle in Docker. Keep the key header and firmware images private.
 
 Test mode selection and EAP4 input recovery. Run `./scripts/test.sh` at the Modules repository root without hardware.

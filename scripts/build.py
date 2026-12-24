@@ -46,6 +46,10 @@ def dependencies(ws, air):
     core = re.search(r"name: zmk\s+url: \S+\s+revision: ([a-f0-9]{40})",
                      (root / "config/west.yml").read_text())[1]
     checkout(cache / "zmk", "c1od25/zmk", core)
+    # Keep the pinned checkout pristine and retain Git metadata for Nordic's version check.
+    fork = ws / "fork"
+    run("git", "-c", "advice.detachedHead=false", "clone", "-q", "--no-local", cache / "zmk", fork)
+    run("git", "apply", Path(__file__).with_name("zmk-build.patch"), cwd=fork)
     projects = []
     for name, (repo, sha) in lock.items():
         if name in ({"modules/hal/espressif"} if air else {"esb", "nrf", "nrfxlib"}):
@@ -111,7 +115,7 @@ def esp_tools(ws, mounts):
 def build(ws, air, side, key, output):
     dongle = side == "dongle"
     esp = dongle and not air
-    mounts = {"/ws": ws, "/ws/modules": cache / "modules", "/fork": cache / "zmk",
+    mounts = {"/ws": ws, "/ws/modules": cache / "modules", "/fork": ws / "fork",
               "/repo": root, "/module": modules / ("esb" if air else "rf24"),
               "/eap4-key/eap4_root.h": key, "/behaviors": modules / "studio-behaviors"}
     if not esp:
