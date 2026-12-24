@@ -34,9 +34,8 @@ flowchart LR
 
 | Module | Responsibility |
 |---|---|
-| [studio-behaviors](modules/studio-behaviors) | Studio behaviors and devicetree bindings |
+| [studio](modules/studio) | Behaviors, bindings, CDC, RPC and the modified [Studio schema](modules/studio/proto/core.proto) ([upstream MIT notice](STUDIO-MESSAGES-LICENSE)) |
 | [trimode](modules/trimode) | USB, Bluetooth LE and dongle mode selection |
-| [split-aux](modules/split-aux) | BLE discovery and connection lifetime |
 | [update](modules/update) | Firmware identity and first boot after a build change |
 | [air-protocol](modules/air-protocol) | Frame encoding, session state and input recovery |
 | [wireless](modules/wireless) | Session, input, keymap and settings transport for both products |

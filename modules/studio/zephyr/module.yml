@@ -1,4 +1,4 @@
-name: zmk-feature-studio-behaviors
+name: zmk-feature-studio
 build:
   cmake: .
   kconfig: Kconfig

@@ -66,6 +66,9 @@ config ZMK_TRIMODE_HOST_HALF
       in DONGLE yields no keys). W+S combo clears bonds for re-pairing.
       Third LED (mode_led_ble) shows BLE mode.
 
+config ZMK_BLE_HID_DEDICATED_PERIPHERAL
+    def_bool ZMK_TRIMODE_HOST_HALF
+
 config ZMK_TRIMODE_BLE_CENTRAL
     bool "This dual-role board is the BLE split central"
     default n

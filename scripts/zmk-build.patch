@@ -29,3 +29,529 @@ only define the host advertising payload when BLE HID is enabled.
 
  #if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE) &&                                                            \
      (IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL) || IS_ENABLED(CONFIG_ZMK_SPLIT_DUAL_ROLE))
+
+diff --git a/app/Kconfig b/app/Kconfig
+index 897eb6b2404e1af91356127b2a65f096ecdb35f2..ffa08771d9a9e3ced6c2d999d52a4848943845b1 100644
+--- a/app/Kconfig
++++ b/app/Kconfig
+@@ -135,4 +135,3 @@ config ZMK_USB
+     bool "USB"
+-    # lab fork: 放行 split dual-role 板启用 USB（lab_esb_v1 左半区调试用 CDC ACM 串口；
+-    # peripheral 角色下 keymap 不运行，USB HID 不产生键码）
++    # A dual-role split can become a USB host endpoint at runtime.
+     depends on (!ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL || ZMK_SPLIT_DUAL_ROLE)
+@@ -142,2 +141,9 @@ config ZMK_USB
+ 
++config ZMK_USB_HID_ATOMIC_SUBMIT
++    bool
++    help
++      The controller accepts nonblocking interrupt-IN writes under the IRQ
++      lock and rejects submissions while a transfer or completion is pending.
++      Only such controllers can safely retry a timed-out submission.
++
+ config ZMK_USB_BOOT
+@@ -182,2 +188,8 @@ config ZMK_BLE_HID
+ 
++config ZMK_BLE_HID_DEDICATED_PERIPHERAL
++    bool
++    help
++      All incoming GAP peripheral connections serve host HID, even while
++      the local split role is changing. Never enable for a split server.
++
+ config ZMK_BLE_EXPERIMENTAL_CONN
+diff --git a/app/Kconfig.behaviors b/app/Kconfig.behaviors
+index 009d4484f1c50f850fe59deb08e48291bd70a9c5..da9bcc41a77f54a916553233f723dd442a6d004d 100644
+--- a/app/Kconfig.behaviors
++++ b/app/Kconfig.behaviors
+@@ -3,8 +3,2 @@
+ 
+-config ZMK_BEHAVIOR_LAYER_DELEGATE
+-    bool
+-    help
+-      A linked module may handle momentary layer edges and flip operations
+-      before the built-in behaviors update the local keymap.
+-
+ config ZMK_BEHAVIOR_METADATA
+diff --git a/app/include/zmk/keymap.h b/app/include/zmk/keymap.h
+index 8729decd43a4bb1a947b44eff0609fd2e1c2a1c6..ec66c17a24dac36da601105701077e0f3737c6ec 100644
+--- a/app/include/zmk/keymap.h
++++ b/app/include/zmk/keymap.h
+@@ -54,7 +54,2 @@ int zmk_keymap_layer_toggle(zmk_keymap_layer_id_t layer, bool locking);
+ int zmk_keymap_layer_to(zmk_keymap_layer_id_t layer, bool locking);
+-#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_LAYER_DELEGATE)
+-/* Return true to consume the operation, false for the standard keymap path. */
+-bool zmk_behavior_layer_hold(uint32_t position, uint32_t layer, bool pressed, bool locking);
+-bool zmk_behavior_layer_flip(uint32_t position, uint32_t layer, bool locking);
+-#endif
+ const char *zmk_keymap_layer_name(zmk_keymap_layer_id_t layer);
+diff --git a/app/include/zmk/split/bluetooth/extension.h b/app/include/zmk/split/bluetooth/extension.h
+index b061dc934ccdf67f74bb720a6b96738377943be0..2db8ee39e7ea52b557063a8bf9487bea959e483a 100644
+--- a/app/include/zmk/split/bluetooth/extension.h
++++ b/app/include/zmk/split/bluetooth/extension.h
+@@ -3,23 +3,6 @@
+ #include <stdbool.h>
+-#include <stdint.h>
+-#include <zephyr/kernel.h>
+ #include <zephyr/bluetooth/conn.h>
+ 
+-/* Nonblocking policy hooks. Default behavior matches the standard split. */
++/* Nonblocking transport policy; available by default. */
+ bool zmk_split_bt_transport_available(void);
+-bool zmk_split_bt_extension_keep_central_link(void);
+-bool zmk_split_bt_extension_keep_peripheral_link(void);
+-bool zmk_split_bt_extension_requires_security(void);
+-bool zmk_split_bt_extension_open_advertising(void);
+-/* Bluetooth RX context; conn is borrowed. Extensions retain it if needed.
+- * ready means required ordinary split handles were found; CCC writes may
+- * still be pending. It does not establish extension readiness.
+- * disconnected runs after ATT teardown and outside the split event mutex. */
+-void zmk_split_bt_extension_central_ready(struct bt_conn *conn, uint32_t generation);
+-void zmk_split_bt_extension_central_disconnected(struct bt_conn *conn);
+-bool zmk_split_bt_central_link_is_valid(struct bt_conn *conn, uint32_t generation);
+-/* Queue an extension callback to the system queue. The core revalidates its
+- * source, generation and mode before dispatch. No stale task is replayed. */
+-int zmk_split_bt_central_queue_task(struct bt_conn *conn, uint32_t generation,
+-                                  void (*callback)(uint8_t), uint8_t value);
+ /* Caller owns the returned reference. Only the selected incoming split link
+@@ -27,2 +10 @@ int zmk_split_bt_central_queue_task(struct bt_conn *conn, uint32_t generation,
+ struct bt_conn *zmk_split_bt_peripheral_conn_ref(void);
+-int zmk_split_bt_queue_service_work(struct k_work *work);
+diff --git a/app/src/behaviors/behavior_momentary_layer.c b/app/src/behaviors/behavior_momentary_layer.c
+index 392640d4e40818d372e2976e9bc3d97ecdb6413c..61575d91b27aef1105adcd71702b0c97d9d2248a 100644
+--- a/app/src/behaviors/behavior_momentary_layer.c
++++ b/app/src/behaviors/behavior_momentary_layer.c
+@@ -48,7 +48,2 @@ static int mo_keymap_binding_pressed(struct zmk_behavior_binding *binding,
+     const struct behavior_mo_config *cfg = zmk_behavior_get_binding(binding->behavior_dev)->config;
+-#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_LAYER_DELEGATE)
+-    if (zmk_behavior_layer_hold(event.position, binding->param1, true, cfg->locking)) {
+-        return ZMK_BEHAVIOR_OPAQUE;
+-    }
+-#endif
+     return zmk_keymap_layer_activate(binding->param1, cfg->locking);
+@@ -60,7 +55,2 @@ static int mo_keymap_binding_released(struct zmk_behavior_binding *binding,
+     const struct behavior_mo_config *cfg = zmk_behavior_get_binding(binding->behavior_dev)->config;
+-#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_LAYER_DELEGATE)
+-    if (zmk_behavior_layer_hold(event.position, binding->param1, false, cfg->locking)) {
+-        return ZMK_BEHAVIOR_OPAQUE;
+-    }
+-#endif
+     return zmk_keymap_layer_deactivate(binding->param1, cfg->locking);
+@@ -85,2 +75,2 @@ DT_INST_FOREACH_STATUS_OKAY(MO_INST)
+ 
+-#endif /* DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT) */
++#endif /* DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT) */
+\ No newline at end of file
+diff --git a/app/src/behaviors/behavior_toggle_layer.c b/app/src/behaviors/behavior_toggle_layer.c
+index c6ac4ac63c62656e834f06c680f03146a073160d..755b583274b74a6cc5971ef7113f558b67fa9d1d 100644
+--- a/app/src/behaviors/behavior_toggle_layer.c
++++ b/app/src/behaviors/behavior_toggle_layer.c
+@@ -41,7 +41,2 @@ static int tog_keymap_binding_pressed(struct zmk_behavior_binding *binding,
+     case FLIP:
+-#if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_LAYER_DELEGATE)
+-        if (zmk_behavior_layer_flip(event.position, binding->param1, cfg->locking)) {
+-            return ZMK_BEHAVIOR_OPAQUE;
+-        }
+-#endif
+         return zmk_keymap_layer_toggle(binding->param1, cfg->locking);
+diff --git a/app/src/ble.c b/app/src/ble.c
+index 849384b9d1c4decb162e3e7c53f662c9351693d4..2ddd415ec04162d1aaae8b8ed4dea5990096b44c 100644
+--- a/app/src/ble.c
++++ b/app/src/ble.c
+@@ -707,3 +707,3 @@ static void connected(struct bt_conn *conn, uint8_t err) {
+ #if IS_ENABLED(CONFIG_ZMK_BLE_HID)
+-    if (!err && (IS_ENABLED(CONFIG_ZMK_TRIMODE_HOST_HALF) || zmk_split_role_is_central() ||
++    if (!err && (IS_ENABLED(CONFIG_ZMK_BLE_HID_DEDICATED_PERIPHERAL) || zmk_split_role_is_central() ||
+                  advertising_status != ZMK_ADV_NONE ||
+diff --git a/app/src/split/bluetooth/central.c b/app/src/split/bluetooth/central.c
+index 085fb8be92221006adc1b339a44043eada031c4e..b3b2d10c84a8a77fea03749bb94b458fb6bec363 100644
+--- a/app/src/split/bluetooth/central.c
++++ b/app/src/split/bluetooth/central.c
+@@ -40,6 +40,2 @@ static int start_scanning(void);
+ 
+-/* Lab RF24 module overrides this to gate the BLE split transport by the active
+- * mode. Weak default keeps upstream split behaviour for builds without it. */
+-__weak bool zmk_split_bt_transport_available(void) { return true; }
+-
+ #define POSITION_STATE_DATA_LEN 16
+@@ -62,4 +58,2 @@ struct peripheral_slot {
+     struct bt_gatt_discover_params sub_discover_params;
+-    bool security_pending;
+-    bool extension_notified;
+     uint16_t run_behavior_handle;
+@@ -144,3 +138,2 @@ static zmk_split_transport_central_status_changed_cb_t transport_status_cb;
+ static bool is_enabled;
+-static bool transport_enabled;
+ 
+@@ -158,8 +151,2 @@ static bool central_accepts_work(void) {
+ 
+-static bool central_accepts_link(void) {
+-    return central_accepts_work() || (is_enabled && zmk_split_bt_extension_keep_central_link());
+-}
+-
+-
+-
+ static bool is_scanning = false;
+@@ -171,4 +158,2 @@ struct peripheral_event_wrapper {
+     uint32_t generation;
+-    void (*extension_callback)(uint8_t);
+-    uint8_t extension_value;
+     struct zmk_split_transport_peripheral_event event;
+@@ -236,4 +221,2 @@ int release_peripheral_slot(int index) {
+     memset(&slot->sensor_subscribe_params, 0, sizeof(slot->sensor_subscribe_params));
+-    slot->security_pending = false;
+-    slot->extension_notified = false;
+ #if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING)
+@@ -313,5 +296,2 @@ static uint8_t split_central_sensor_notify_func(struct bt_conn *conn,
+     struct peripheral_slot *slot = peripheral_slot_for_conn(conn);
+-    if (!central_accepts_work() && central_accepts_link()) {
+-        return BT_GATT_ITER_CONTINUE;
+-    }
+     if (!central_accepts_work() || !slot || slot->state != PERIPHERAL_SLOT_STATE_CONNECTED) {
+@@ -360,5 +340,2 @@ static uint8_t peripheral_input_event_notify_cb(struct bt_conn *conn,
+     struct peripheral_slot *slot = peripheral_slot_for_conn(conn);
+-    if (!central_accepts_work() && central_accepts_link()) {
+-        return BT_GATT_ITER_CONTINUE;
+-    }
+     if (!central_accepts_work() || !slot || slot->state != PERIPHERAL_SLOT_STATE_CONNECTED) {
+@@ -400,30 +377,2 @@ static uint8_t peripheral_input_event_notify_cb(struct bt_conn *conn,
+ 
+-bool zmk_split_bt_central_link_is_valid(struct bt_conn *conn, uint32_t generation) {
+-    k_mutex_lock(&peripheral_event_mutex, K_FOREVER);
+-    struct peripheral_slot *slot = peripheral_slot_for_conn(conn);
+-    bool valid = central_accepts_link() && slot &&
+-                 slot->state == PERIPHERAL_SLOT_STATE_CONNECTED && slot->generation == generation;
+-    k_mutex_unlock(&peripheral_event_mutex);
+-    return valid;
+-}
+-
+-int zmk_split_bt_central_queue_task(struct bt_conn *conn, uint32_t generation,
+-                                  void (*callback)(uint8_t), uint8_t value) {
+-    if (!callback) { return -EINVAL; }
+-    k_mutex_lock(&peripheral_event_mutex, K_FOREVER);
+-    struct peripheral_slot *slot = peripheral_slot_for_conn(conn);
+-    int err = -ENOTCONN;
+-    if (central_accepts_link() && slot && slot->state == PERIPHERAL_SLOT_STATE_CONNECTED &&
+-        slot->generation == generation && bt_conn_get_security(conn) >= BT_SECURITY_L2) {
+-        struct peripheral_event_wrapper ev = {
+-            .source = peripheral_slot_index_for_conn(conn), .generation = generation,
+-            .extension_callback = callback, .extension_value = value,
+-        };
+-        err = k_msgq_put(&peripheral_event_msgq, &ev, K_NO_WAIT);
+-        if (!err) { k_work_submit(&peripheral_event_work); }
+-    }
+-    k_mutex_unlock(&peripheral_event_mutex);
+-    return err;
+-}
+-
+ static uint8_t split_central_notify_func(struct bt_conn *conn,
+@@ -445,7 +394,2 @@ static uint8_t split_central_notify_func(struct bt_conn *conn,
+     LOG_DBG("[NOTIFICATION] data %p length %u", data, length);
+-    /* Keep the subscription during background control. Key input itself is
+-     * still admitted only by the selected BLE transport and runtime role. */
+-    if (!central_accepts_work() && central_accepts_link()) {
+-        return BT_GATT_ITER_CONTINUE;
+-    }
+     if (!central_accepts_work() || slot->state != PERIPHERAL_SLOT_STATE_CONNECTED ||
+@@ -662,3 +606,3 @@ static uint8_t split_central_chrc_discovery_func(struct bt_conn *conn,
+     struct peripheral_slot *slot = peripheral_slot_for_conn(conn);
+-    if (!central_accepts_link() || slot == NULL || slot->state != PERIPHERAL_SLOT_STATE_CONNECTED) {
++    if (!central_accepts_work() || slot == NULL || slot->state != PERIPHERAL_SLOT_STATE_CONNECTED) {
+         LOG_ERR("No peripheral state found for connection");
+@@ -823,6 +767,2 @@ static uint8_t split_central_chrc_discovery_func(struct bt_conn *conn,
+ 
+-    if (subscribed && !slot->extension_notified) {
+-        slot->extension_notified = true;
+-        zmk_split_bt_extension_central_ready(conn, slot->generation);
+-    }
+     return subscribed ? BT_GATT_ITER_STOP : BT_GATT_ITER_CONTINUE;
+@@ -842,3 +782,3 @@ static uint8_t split_central_service_discovery_func(struct bt_conn *conn,
+     struct peripheral_slot *slot = peripheral_slot_for_conn(conn);
+-    if (!central_accepts_link() || slot == NULL || slot->state != PERIPHERAL_SLOT_STATE_CONNECTED) {
++    if (!central_accepts_work() || slot == NULL || slot->state != PERIPHERAL_SLOT_STATE_CONNECTED) {
+         LOG_ERR("No peripheral state found for connection");
+@@ -871,3 +811,3 @@ static void split_central_process_connection(struct bt_conn *conn) {
+     struct peripheral_slot *slot = peripheral_slot_for_conn(conn);
+-    if (!central_accepts_link() || slot == NULL || slot->state != PERIPHERAL_SLOT_STATE_CONNECTED) {
++    if (!central_accepts_work() || slot == NULL || slot->state != PERIPHERAL_SLOT_STATE_CONNECTED) {
+         LOG_ERR("No peripheral state found for connection");
+@@ -876,18 +816,2 @@ static void split_central_process_connection(struct bt_conn *conn) {
+ 
+-    /* An extension may require L2 before ordinary split discovery. */
+-    if (zmk_split_bt_extension_requires_security() && bt_conn_get_security(conn) < BT_SECURITY_L2) {
+-        if (!slot->security_pending) {
+-            slot->security_pending = true;
+-            err = bt_conn_set_security(conn, BT_SECURITY_L2);
+-            if (err && err != -EBUSY) {
+-                slot->security_pending = false;
+-                LOG_ERR("Split security request failed (%d)", err);
+-            }
+-            /* Zephyr returns EBUSY when peer-initiated pairing/encryption
+-             * is already in flight. Its security_changed callback must
+-             * still resume discovery; cancelling pending strands the link. */
+-        }
+-        return;
+-    }
+-
+     if (!slot->subscribe_params.value_handle) {
+@@ -931,3 +855,3 @@ static int stop_scanning(void) {
+ static bool split_central_eir_found(const bt_addr_le_t *addr) {
+-    if (!central_accepts_link()) {
++    if (!central_accepts_work()) {
+         return false;
+@@ -954,3 +878,3 @@ static bool split_central_eir_found(const bt_addr_le_t *addr) {
+     LOG_DBG("Initiating new connection");
+-    if (!central_accepts_link() || slot->state != PERIPHERAL_SLOT_STATE_CONNECTING) {
++    if (!central_accepts_work() || slot->state != PERIPHERAL_SLOT_STATE_CONNECTING) {
+         release_peripheral_slot(slot_idx);
+@@ -1027,3 +951,3 @@ static void split_central_device_found(const bt_addr_le_t *addr, int8_t rssi, ui
+ static int start_scanning(void) {
+-    if (!central_accepts_link()) {
++    if (!central_accepts_work()) {
+         LOG_DBG("Not scanning, we're disabled");
+@@ -1097,3 +1021,3 @@ static void split_central_connected(struct bt_conn *conn, uint8_t conn_err) {
+ 
+-    if (!central_accepts_link() || slot->state == PERIPHERAL_SLOT_STATE_DISCONNECTING) {
++    if (!central_accepts_work() || slot->state == PERIPHERAL_SLOT_STATE_DISCONNECTING) {
+         slot->state = PERIPHERAL_SLOT_STATE_DISCONNECTING;
+@@ -1143,3 +1067,2 @@ static void split_central_disconnected(struct bt_conn *conn, uint8_t reason) {
+     k_mutex_unlock(&peripheral_event_mutex);
+-    zmk_split_bt_extension_central_disconnected(conn);
+     k_work_submit(&finalize_disconnected_work);
+@@ -1150,3 +1073,3 @@ static void split_central_security_changed(struct bt_conn *conn, bt_security_t l
+     struct peripheral_slot *slot = peripheral_slot_for_conn(conn);
+-    if (!slot) {
++    if (!slot || !slot->selected_physical_layout_handle) {
+         return;
+@@ -1155,4 +1078,2 @@ static void split_central_security_changed(struct bt_conn *conn, bt_security_t l
+     if (err > 0) {
+-        slot->security_pending = false;
+-        LOG_ERR("Split security failed (level %u, err %d)", level, err);
+         LOG_DBG("Skipping updating the physical layout for peripheral with security error");
+@@ -1166,11 +1087,2 @@ static void split_central_security_changed(struct bt_conn *conn, bt_security_t l
+ 
+-    if (slot->security_pending) {
+-        slot->security_pending = false;
+-        split_central_process_connection(conn);
+-    }
+-
+-    if (!slot->selected_physical_layout_handle) {
+-        return;
+-    }
+-
+     k_work_submit(&update_peripherals_selected_layouts_work);
+@@ -1401,12 +1313,2 @@ static int split_central_bt_get_available_source_ids(uint8_t *sources) {
+ static int split_central_bt_set_enabled(bool enabled) {
+-    if (transport_enabled && !enabled && zmk_split_bt_extension_keep_central_link()) {
+-        k_mutex_lock(&peripheral_event_mutex, K_FOREVER);
+-        for (int i = 0; i < ARRAY_SIZE(peripherals); i++) {
+-            clear_peripheral_events(i);
+-            memset(peripherals[i].position_state, 0, POSITION_STATE_DATA_LEN);
+-        }
+-        k_mutex_unlock(&peripheral_event_mutex);
+-    }
+-    transport_enabled = enabled;
+-    enabled = enabled || zmk_split_bt_extension_keep_central_link();
+     is_enabled = enabled;
+@@ -1478,3 +1380,3 @@ static struct zmk_split_transport_status split_central_bt_get_status() {
+                      !IS_ENABLED(CONFIG_ZMK_BLE_CLEAR_BONDS_ON_START) && settings_loaded,
+-        .enabled = transport_enabled,
++        .enabled = is_enabled,
+         .connections = conn_status,
+@@ -1501,5 +1403,2 @@ static int finish_init() {
+     settings_loaded = true;
+-    if (zmk_split_bt_extension_keep_central_link()) {
+-        split_central_bt_set_enabled(false);
+-    }
+ 
+@@ -1516,4 +1415,3 @@ void peripheral_event_work_callback(struct k_work *work) {
+         k_mutex_lock(&peripheral_event_mutex, K_FOREVER);
+-        bool accepts = ev.extension_callback ? central_accepts_link() : central_accepts_work();
+-        if (!accepts || ev.source >= ARRAY_SIZE(peripherals) ||
++        if (!central_accepts_work() || ev.source >= ARRAY_SIZE(peripherals) ||
+             ev.generation != peripherals[ev.source].generation ||
+@@ -1523,9 +1421,2 @@ void peripheral_event_work_callback(struct k_work *work) {
+         }
+-        if (ev.extension_callback) {
+-            /* This command belongs to the validated connection generation.
+-             * Dispatch on the system queue without holding the link mutex. */
+-            k_mutex_unlock(&peripheral_event_mutex);
+-            ev.extension_callback(ev.extension_value);
+-            continue;
+-        }
+         LOG_DBG("Trigger key position state change of type %d", ev.event.type);
+diff --git a/app/src/split/bluetooth/extension.c b/app/src/split/bluetooth/extension.c
+index 4ca09ac7d0e2ecfcf953f478bede4647dec2842b..e4fdee14647b1039f8abb0bcbc795e7f32b2d9f3 100644
+--- a/app/src/split/bluetooth/extension.c
++++ b/app/src/split/bluetooth/extension.c
+@@ -2,9 +2,3 @@
+ #include <zmk/split/bluetooth/extension.h>
+-__weak bool zmk_split_bt_extension_keep_central_link(void) { return false; }
+-__weak bool zmk_split_bt_extension_keep_peripheral_link(void) { return false; }
+-__weak bool zmk_split_bt_extension_requires_security(void) { return false; }
+-__weak bool zmk_split_bt_extension_open_advertising(void) { return false; }
+-__weak void zmk_split_bt_extension_central_ready(struct bt_conn *conn, uint32_t generation) {
+-    ARG_UNUSED(conn); ARG_UNUSED(generation);
+-}
+-__weak void zmk_split_bt_extension_central_disconnected(struct bt_conn *conn) { ARG_UNUSED(conn); }
++
++__weak bool zmk_split_bt_transport_available(void) { return true; }
+diff --git a/app/src/split/bluetooth/peripheral.c b/app/src/split/bluetooth/peripheral.c
+index c1d9ee60633ea7ed527f28ac575e94cc888f604f..49fe6717289b4380bd32b4162daa29c6384b1f2d 100644
+--- a/app/src/split/bluetooth/peripheral.c
++++ b/app/src/split/bluetooth/peripheral.c
+@@ -41,6 +41,2 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
+ 
+-/* Lab RF24 module overrides this to gate the BLE split transport by the active
+- * mode. Weak default keeps upstream split behaviour for builds without it. */
+-__weak bool zmk_split_bt_transport_available(void) { return true; }
+-
+ static const struct bt_data zmk_ble_ad[] = {
+@@ -65,11 +61,5 @@ static int start_advertising(bool low_duty) {
+     bt_addr_le_t central_addr = bt_addr_le_none;
++
+     bt_foreach_bond(BT_ID_DEFAULT, each_bond, &central_addr);
+-    is_bonded = bt_addr_le_cmp(&central_addr, BT_ADDR_LE_NONE) != 0;
+ 
+-    /* EA2 may retain host bonds from a previous HID image on this board.
+-     * Those peers cannot identify its split central. Advertise the split
+-     * UUID openly; existing split bonds still provide link encryption. */
+-    if (zmk_split_bt_extension_open_advertising()) {
+-        return bt_le_adv_start(BT_LE_ADV_CONN_FAST_2, zmk_ble_ad, ARRAY_SIZE(zmk_ble_ad), NULL, 0);
+-    }
+     if (bt_addr_le_cmp(&central_addr, BT_ADDR_LE_NONE) != 0) {
+@@ -87,3 +77,2 @@ static bool low_duty_advertising = false;
+ static bool enabled = false;
+-static bool transport_enabled;
+ static struct bt_conn *owned_split_conn;
+@@ -92,4 +81,3 @@ static K_MUTEX_DEFINE(split_conn_mutex);
+ static void advertising_cb(struct k_work *work) {
+-    if (!enabled || (!zmk_split_bt_transport_available() &&
+-                     !zmk_split_bt_extension_keep_peripheral_link())) {
++    if (!enabled || !zmk_split_bt_transport_available()) {
+         return;
+@@ -125,4 +113,3 @@ static void connected(struct bt_conn *conn, uint8_t err) {
+     bool reject = owned_split_conn != conn || !enabled ||
+-                  (!zmk_split_bt_transport_available() &&
+-                   !zmk_split_bt_extension_keep_peripheral_link());
++                  !zmk_split_bt_transport_available();
+     is_connected = !reject;
+@@ -223,4 +210,3 @@ struct bt_conn *zmk_split_bt_peripheral_conn_ref(void) {
+     k_mutex_lock(&split_conn_mutex, K_FOREVER);
+-    if (enabled && (zmk_split_bt_transport_available() ||
+-                    zmk_split_bt_extension_keep_peripheral_link())) {
++    if (enabled && zmk_split_bt_transport_available()) {
+         bt_conn_foreach(BT_CONN_TYPE_LE, find_first_conn, &conn);
+@@ -234,7 +220,3 @@ static int split_peripheral_bt_set_enabled(bool en) {
+ 
+-    /* Clear ordinary position snapshots on transport changes even if the
+-     * auxiliary link remains connected. USB/RF24 keys must not leak into BLE. */
+-    transport_enabled = en;
+     zmk_split_bt_service_set_enabled(en);
+-    en = en || zmk_split_bt_extension_keep_peripheral_link();
+     k_mutex_lock(&split_conn_mutex, K_FOREVER);
+@@ -284,3 +266,3 @@ static struct zmk_split_transport_status split_peripheral_bt_get_status(void) {
+                      !IS_ENABLED(CONFIG_ZMK_BLE_CLEAR_BONDS_ON_START) && settings_loaded,
+-        .enabled = transport_enabled,
++        .enabled = enabled,
+         .connections = zmk_split_bt_peripheral_is_connected()
+@@ -323,5 +305,2 @@ static int zmk_peripheral_ble_complete_startup(void) {
+     settings_loaded = true;
+-    if (zmk_split_bt_extension_keep_peripheral_link()) {
+-        split_peripheral_bt_set_enabled(false);
+-    }
+     k_work_submit(&notify_status_work);
+diff --git a/app/src/split/bluetooth/service.c b/app/src/split/bluetooth/service.c
+index 2fc7101dd56738b78e95b53b491ba926715d9272..66843c85c3188db7ddab47950296b50e86ff9580 100644
+--- a/app/src/split/bluetooth/service.c
++++ b/app/src/split/bluetooth/service.c
+@@ -29,3 +29,2 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
+ #include <zmk/split/bluetooth/service.h>
+-#include <zmk/split/bluetooth/extension.h>
+ 
+@@ -270,6 +269,2 @@ struct k_work_q service_work_q;
+ 
+-int zmk_split_bt_queue_service_work(struct k_work *work) {
+-    return k_work_submit_to_queue(&service_work_q, work);
+-}
+-
+ K_MSGQ_DEFINE(position_state_msgq, sizeof(char[POS_STATE_LEN]),
+diff --git a/app/src/studio/Kconfig b/app/src/studio/Kconfig
+index 53142f627819f1fdc5c2dc1c1e454dc920df9be2..abcaa8658fec32fe5e59fbca6306643696823002 100644
+--- a/app/src/studio/Kconfig
++++ b/app/src/studio/Kconfig
+@@ -53,12 +53,2 @@ if ZMK_STUDIO_RPC
+ 
+-config ZMK_STUDIO_KEY_POSITION_OFFSET
+-    int "First global key position exposed to Studio"
+-    range 0 65535
+-    default 0
+-
+-config ZMK_STUDIO_KEY_POSITION_COUNT
+-    int "Number of positions exposed (0 = all remaining)"
+-    range 0 65535
+-    default 0
+-
+ menu "Transports"
+diff --git a/app/src/studio/keymap_subsystem.c b/app/src/studio/keymap_subsystem.c
+index 41619d30490b8847f5a9fa805baf6dbb06bacdd0..4d2f73ebf8b77b30ff9ca4a960d101cacf27d460 100644
+--- a/app/src/studio/keymap_subsystem.c
++++ b/app/src/studio/keymap_subsystem.c
+@@ -20,7 +20,2 @@ LOG_MODULE_DECLARE(zmk_studio, CONFIG_ZMK_STUDIO_LOG_LEVEL);
+ 
+-#define STUDIO_OFFSET CONFIG_ZMK_STUDIO_KEY_POSITION_OFFSET
+-#define STUDIO_COUNT (CONFIG_ZMK_STUDIO_KEY_POSITION_COUNT ? \
+-                      CONFIG_ZMK_STUDIO_KEY_POSITION_COUNT : ZMK_KEYMAP_LEN - STUDIO_OFFSET)
+-BUILD_ASSERT(STUDIO_OFFSET + STUDIO_COUNT <= ZMK_KEYMAP_LEN);
+-
+ ZMK_RPC_SUBSYSTEM(keymap)
+@@ -33,3 +28,3 @@ static bool encode_layer_bindings(pb_ostream_t *stream, const pb_field_t *field,
+ 
+-    for (int b = STUDIO_OFFSET; b < STUDIO_OFFSET + STUDIO_COUNT; b++) {
++    for (int b = 0; b < ZMK_KEYMAP_LEN; b++) {
+         const struct zmk_behavior_binding *binding =
+@@ -135,3 +130,3 @@ zmk_studio_Response set_layer_binding(const zmk_studio_Request *req) {
+ 
+-    if (set_req->key_position >= STUDIO_COUNT) {
++    if (set_req->key_position >= ZMK_KEYMAP_LEN) {
+         return KEYMAP_RESPONSE(set_layer_binding,
+@@ -162,3 +157,3 @@ zmk_studio_Response set_layer_binding(const zmk_studio_Request *req) {
+ 
+-    ret = zmk_keymap_set_layer_binding_at_idx(set_req->layer_id, set_req->key_position + STUDIO_OFFSET, binding);
++    ret = zmk_keymap_set_layer_binding_at_idx(set_req->layer_id, set_req->key_position, binding);
+ 
+@@ -279,3 +274,3 @@ static bool encode_layout_keys(pb_ostream_t *stream, const pb_field_t *field, vo
+ 
+-    for (int kp = STUDIO_OFFSET; kp < MIN(layout->keys_len, STUDIO_OFFSET + STUDIO_COUNT); kp++) {
++    for (int kp = 0; kp < layout->keys_len; kp++) {
+         const struct zmk_key_physical_attrs *layout_kp = &layout->keys[kp];
+diff --git a/app/src/studio/rpc.c b/app/src/studio/rpc.c
+index 869c92a6378760cda98623e725e1d30a5698ed8d..4c2ab499e0c1a135a1ebc18b6d29098a6b7facb0 100644
+--- a/app/src/studio/rpc.c
++++ b/app/src/studio/rpc.c
+@@ -81,6 +81,3 @@ static struct zmk_rpc_transport *selected_transport;
+ 
+-/* Board policy veto. The weak default preserves upstream behaviour: any
+- * transport the endpoint reports is acceptable. EA3 overrides it when
+- * CONFIG_LAB_STUDIO is set.
+- */
++/* Boards may veto a transport. Accept the endpoint's selection by default. */
+ __weak bool zmk_studio_transport_allowed(enum zmk_transport transport) {
+diff --git a/app/src/usb_hid.c b/app/src/usb_hid.c
+index 15cb79b71c5ad9beb31ed2d65de8706f5e17e0f6..c3bfb73e0460bd23fe4a67a0d4cc6dd96c706313 100644
+--- a/app/src/usb_hid.c
++++ b/app/src/usb_hid.c
+@@ -134,5 +134,4 @@ static void zmk_usb_hid_tx_loop(void *a, void *b, void *c) {
+             repair_submitted = false;
+-            /* The private DWC2 patch rejects writes while the endpoint still
+-             * owns the previous report or its completion IRQ is pending. */
+-            if (IS_ENABLED(CONFIG_LAB_ESP32S3_USB_PATCH) && !suspended) {
++            /* Retry only if the controller rejects overlapping submissions. */
++            if (IS_ENABLED(CONFIG_ZMK_USB_HID_ATOMIC_SUBMIT) && !suspended) {
+                 in_pending = false;
+@@ -161,4 +160,4 @@ static void zmk_usb_hid_tx_loop(void *a, void *b, void *c) {
+         int err;
+-        if (IS_ENABLED(CONFIG_LAB_ESP32S3_USB_PATCH)) {
+-            /* Patched interrupt-IN submission is nonblocking. Keep the
++        if (IS_ENABLED(CONFIG_ZMK_USB_HID_ATOMIC_SUBMIT)) {
++            /* Interrupt-IN submission is nonblocking. Keep the
+              * USB IRQ from acknowledging an older transfer in this gap. */

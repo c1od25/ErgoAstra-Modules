@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package zmk.core;
+
+enum LockState {
+    ZMK_STUDIO_CORE_LOCK_STATE_LOCKED = 0;
+    ZMK_STUDIO_CORE_LOCK_STATE_UNLOCKED = 1;
+}
+
+message Request {
+    reserved 68, 69;
+    oneof request_type {
+        bool get_device_info = 1;
+        bool get_lock_state = 2;
+        bool lock = 3;
+        bool reset_settings = 4;
+        bool get_ea3_sync_status = 64;
+        bool get_ea3_wireless_settings = 65;
+        Ea3WirelessValues set_ea3_wireless_settings = 66;
+        bool get_ea3_firmware_info = 67;
+    }
+}
+
+message Response {
+    reserved 68, 69;
+    oneof response_type {
+        GetDeviceInfoResponse get_device_info = 1;
+        LockState get_lock_state = 2;
+        bool reset_settings = 4;
+        Ea3SyncStatus get_ea3_sync_status = 64;
+        Ea3WirelessSettings get_ea3_wireless_settings = 65;
+        bool set_ea3_wireless_settings = 66;
+        Ea3FirmwareInfo get_ea3_firmware_info = 67;
+    }
+}
+
+message GetDeviceInfoResponse {
+    string name = 1;
+    bytes serial_number = 2;
+}
+
+message Ea3SyncStatus {
+    bool left_applied = 1;
+    bool right_applied = 2;
+    bool reports_presence = 3;
+    bool left_online = 4;
+    bool right_online = 5;
+    bool keymap_sync_supported = 6;
+    bool keymap_reset_supported = 7;
+    uint32 reset_id = 8;
+    bool left_reset = 9;
+    bool right_reset = 10;
+}
+
+message Ea3WirelessValues {
+    uint32 idle_seconds = 1;
+    uint32 report_hz = 2;
+}
+
+message Ea3WirelessSettings {
+    Ea3WirelessValues values = 1;
+    bool left_applied = 2;
+    bool right_applied = 3;
+}
+
+message Ea3FirmwareInfo {
+    string firmware_version = 1;
+    string firmware_release_date = 2;
+}
+
+message Notification {
+    oneof notification_type {
+        LockState lock_state_changed = 1;
+    }
+}

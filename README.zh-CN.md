@@ -34,9 +34,8 @@ flowchart LR
 
 | 模块 | 功能 |
 |---|---|
-| [studio-behaviors](modules/studio-behaviors) | Studio 键位行为与设备树绑定 |
+| [studio](modules/studio) | 行为、设备树绑定、CDC、RPC 和修改后的[协议](modules/studio/proto/core.proto)（[上游 MIT 声明](STUDIO-MESSAGES-LICENSE)） |
 | [trimode](modules/trimode) | 选择 USB、低功耗蓝牙或接收器模式 |
-| [split-aux](modules/split-aux) | 蓝牙设备发现、连接与断开 |
 | [update](modules/update) | 识别固件，处理构建版本变化后的首次启动 |
 | [air-protocol](modules/air-protocol) | 编码数据帧、管理会话状态和恢复输入 |
 | [wireless](modules/wireless) | 两款产品的无线会话、输入、键图和设置传输 |

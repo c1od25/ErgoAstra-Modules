@@ -124,10 +124,10 @@ def build(ws, air, side, key, output):
     esp = dongle and not air
     mounts = {"/ws": ws, "/ws/modules": cache / "modules", "/fork": ws / "fork",
               "/repo": root, "/module": modules / ("esb" if air else "rf24"),
-              "/eap4-key/eap4_root.h": key, "/behaviors": modules / "studio-behaviors"}
+              "/eap4-key/eap4_root.h": key, "/studio": modules / "studio"}
     if not esp:
         mounts["/ws/zephyr"] = cache / "zephyr"
-    extras = ["/repo", "/wireless", "/trimode", "/behaviors", "/update", "/air-protocol"]
+    extras = ["/repo", "/wireless", "/trimode", "/studio", "/update", "/air-protocol"]
     for name in ["wireless", "trimode", "update", "air-protocol"]:
         mounts["/" + name] = modules / name
     opts = []
@@ -135,7 +135,8 @@ def build(ws, air, side, key, output):
     board = "nice_nano@2//zmk"
     flags = ["EA_NATIVE_WIRELESS", "ERGOASTRA_EAP4_UNIFIED", "ERGOASTRA_UPDATE",
              "ZMK_USB", "LAB_RF24_KEYMAP_SYNC", "LAB_RF24_WIRELESS_SETTINGS", "LAB_RF24_KEYMAP_RESET"]
-    flags += (["ZMK_STUDIO", "ZMK_STUDIO_EXTERNAL_USB_TRANSPORT", "ZMK_STUDIO_TRANSPORT_CDC"]
+    flags += (["ZMK_STUDIO", "ZMK_STUDIO_EXTERNAL_USB_TRANSPORT", "ZMK_STUDIO_TRANSPORT_CDC",
+               "ERGOASTRA_STUDIO_RPC", "ERGOASTRA_STUDIO_SYNC", "ERGOASTRA_STUDIO_RESET"]
               if dongle else ["ZMK_BLE", "ZMK_SPLIT_DUAL_ROLE"])
     if air:
         mounts["/ws/nrfxlib"] = cache / "nrfxlib"
@@ -143,19 +144,18 @@ def build(ws, air, side, key, output):
         shield = "ergoastra_eaair_" + side
         conf = ["/repo/config/common.conf"]
         flags += ["ESB", "LAB_RF24_NATIVE_ESB"]
-        args += ["-DFIRMWARE_VERSION=v0.5.4", "-DCONFIG_MBEDTLS_HEAP_SIZE=8192"]
+        version = "v0.5.4"
+        args += ["-DFIRMWARE_VERSION=" + version, "-DCONFIG_MBEDTLS_HEAP_SIZE=8192"]
         if dongle:
-            mounts["/lab-tools"] = cache / "EA3"
             opts = ["-S", "studio-rpc-usb-uart"]
-            args += ["-DCMAKE_PROJECT_zmk_INCLUDE=/repo/scripts/studio-version.cmake",
+            args += ["-DEA_STUDIO_VERSION=" + version,
                      "-DCONFIG_LAB_RF24_RX_STACK_SIZE=4096"]
         else:
             conf.append("/repo/config/half.conf")
         conf += ["/air-protocol/eap4.conf", "/air-protocol/unified.conf", "/wireless/native.conf"]
     else:
-        mounts.update({"/aux": modules / "split-aux",
-                       "/screen": root / "modules/dongle-screen", "/lab-policy": root})
-        extras += ["/screen", "/aux"]
+        mounts.update({"/screen": root / "modules/dongle-screen", "/lab-policy": root})
+        extras += ["/screen"]
         args += ["-DDTS_ROOT=/module", "-DCONFIG_ERGOASTRA_UPDATE=y"]
         if esp:
             esp_tools(ws, mounts)
@@ -238,8 +238,6 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX)
         ws = Path(tmp)
         dependencies(ws, air)
-        if air and "dongle" in targets:
-            checkout(cache / "EA3", "c1od25/ErgoAstra-EA3", (root / "scripts/ea3.rev").read_text().strip())
         output = Path(tempfile.mkdtemp(prefix="images-", dir=root / "build"))
         for side in targets:
             build(ws, air, side, key, output)

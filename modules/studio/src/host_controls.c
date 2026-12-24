@@ -57,24 +57,6 @@ void zsb_host_clear_hold(struct zmk_behavior_binding_event event, bool pressed) 
 }
 #endif
 
-#if IS_ENABLED(CONFIG_ZMK_SPLIT_BLE) && !IS_ENABLED(CONFIG_ZMK_BLE_HID)
-#include <zephyr/sys/atomic.h>
-
-__weak void zsb_host_feedback(uint8_t feedback, int64_t now) {}
-
-static atomic_t pending_feedback;
-
-static void show_split_feedback(struct k_work *work) {
-    ARG_UNUSED(work);
-    enum lab_bt_feedback feedback = atomic_clear(&pending_feedback);
-    if (feedback && lab_mode_current() == LAB_MODE_BLE) {
-        zsb_host_feedback(feedback, k_uptime_get());
-    }
-}
-
-static K_WORK_DEFINE(feedback_work, show_split_feedback);
-#endif
-
 static int binding_pressed(struct zmk_behavior_binding *binding,
                            struct zmk_behavior_binding_event event) {
     /* In BLE, the left half resolves key positions from both halves. The
@@ -87,13 +69,6 @@ static int binding_pressed(struct zmk_behavior_binding *binding,
         zsb_host_action(false);
     } else if (binding->param1 == LAB_BT_BINDING_CLEAR) {
         zsb_host_clear_hold(event, true);
-    }
-#elif IS_ENABLED(CONFIG_ZMK_SPLIT_BLE)
-    ARG_UNUSED(event);
-    if (lab_mode_current() == LAB_MODE_BLE && binding->param1 >= LAB_BT_FEEDBACK_PROFILE_1 &&
-        binding->param1 <= LAB_BT_FEEDBACK_CLEAR) {
-        atomic_set(&pending_feedback, binding->param1);
-        k_work_submit(&feedback_work);
     }
 #else
     ARG_UNUSED(binding);
