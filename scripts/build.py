@@ -140,7 +140,7 @@ def build(ws, air, side, key, output):
     if air:
         mounts["/ws/nrfxlib"] = cache / "nrfxlib"
         extras += ["/ws/nrf", "/ws/nrfxlib"]
-        shield = "ergoastra_v1_ble_" + side
+        shield = "ergoastra_eaair_" + side
         conf = ["/repo/config/common.conf"]
         flags += ["ESB", "LAB_RF24_NATIVE_ESB"]
         args += ["-DFIRMWARE_VERSION=v0.5.4", "-DCONFIG_MBEDTLS_HEAP_SIZE=8192"]
@@ -161,7 +161,7 @@ def build(ws, air, side, key, output):
             esp_tools(ws, mounts)
             extras.append("/lab-policy/studio")
             board = "ea3_esp32s3_n16r8/esp32s3/procpu"
-            shield = "dongle_screen ea3_port_dongle"
+            shield = "dongle_screen ergoastra_ea3_dongle_esp32s3"
             flags += ["ZMK_DISPLAY", "LAB_ESP32S3_TINYUF2", "LAB_ESP32S3_DISPLAY_RUNTIME",
                       "ZMK_USB_HID_ASYNC_QUEUE", "LAB_RF24_NRF24_PRX"]
             cfg = "/repo/ports/esp32s3/config"
@@ -172,9 +172,9 @@ def build(ws, air, side, key, output):
         else:
             cfg = "/repo/config"
             mounts["/ws/zephyr/drivers/gpio/gpio_pca_series.c"] = ws / "drivers/gpio/gpio_pca_series.c"
-            shield = "ea3_rf24_v1_rf_" + side
+            shield = "ergoastra_ea3_" + side
             args += ["-DCONF_FILE=/fork/app/prj.conf;/repo/config/lab-half-common.conf"]
-            overlays = [f"/repo/boards/shields/ea3_rf24_v1/{shield}.overlay", cfg + "/half-update.overlay"]
+            overlays = [f"/repo/boards/shields/ergoastra_ea3/{shield}.overlay", cfg + "/half-update.overlay"]
             conf = [cfg + "/half-update.conf"]
         args += ["-DEXTRA_DTC_OVERLAY_FILE=" + ";".join(overlays)]
         conf.append("/lab-policy/config/eap4-input.conf")
