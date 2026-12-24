@@ -43,7 +43,7 @@ flowchart LR
 
 ## Firmware builds
 
-The build applies a [ZMK patch](scripts/zmk-build.patch) in a temporary checkout. It limits host advertising data to BLE HID builds and matches the reset shield’s mock matrix to its single binding. The cached sources stay unchanged.
+The build applies a [ZMK patch](scripts/zmk-build.patch) in a temporary checkout. It limits host advertising data to BLE HID builds and matches the reset shield’s mock matrix to its single binding. The EA3 halves also use a [Zephyr GPIO patch](scripts/zephyr-pca.patch) so the PCA driver returns input readings through the caller’s pointer. The cached sources stay unchanged.
 
 Run `./scripts/build.sh` from the root of the EA3 or EAair repository. The [build script](scripts/build.py) downloads [pinned dependencies](scripts/deps.json) and builds the left half, right half and dongle in Docker. Keep the key header and firmware images private.
 

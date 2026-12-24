@@ -1,0 +1,14 @@
+Zephyr drivers/gpio/gpio_pca_series.c (Apache-2.0, see LICENSE-APACHE).
+Return the standard input port reading through the caller's output pointer.
+
+--- a/drivers/gpio/gpio_pca_series.c
++++ b/drivers/gpio/gpio_pca_series.c
+@@ -1068,7 +1068,7 @@
+ 	if (ret) {
+ 		LOG_ERR("port read error %d", ret);
+ 	} else {
+-		value = sys_le32_to_cpu(input_data);
++		*value = sys_le32_to_cpu(input_data);
+ 	}
+ 	k_sem_give(&data->lock);
+ #endif /* CONFIG_GPIO_PCA_SERIES_INTERRUPT */

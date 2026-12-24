@@ -66,6 +66,13 @@ def dependencies(ws, air):
     (ws / ".west/config").write_text("[manifest]\npath = config\n[zephyr]\nbase = zephyr\n")
     (ws / "config").mkdir()
     (ws / "config/west.yml").write_text(json.dumps({"manifest": {"projects": projects}}))
+    if not air:
+        # Only the EA3 halves use the PCA GPIO expander. Patch a private copy.
+        driver = Path("drivers/gpio/gpio_pca_series.c")
+        (ws / driver.parent).mkdir(parents=True)
+        shutil.copy2(cache / "zephyr" / driver, ws / driver)
+        run("git", "apply", Path(__file__).with_name("zephyr-pca.patch"), cwd=ws,
+            env={**os.environ, "GIT_CEILING_DIRECTORIES": str(ws.parent)})
     if air:
         nrf = ws / "nrf"
         # NCS generates ncs_commit.h from the checkout and its Git index.
@@ -164,6 +171,7 @@ def build(ws, air, side, key, output):
             extras[0] = "/repo/ports/esp32s3"
         else:
             cfg = "/repo/config"
+            mounts["/ws/zephyr/drivers/gpio/gpio_pca_series.c"] = ws / "drivers/gpio/gpio_pca_series.c"
             shield = "ea3_rf24_v1_rf_" + side
             args += ["-DCONF_FILE=/fork/app/prj.conf;/repo/config/lab-half-common.conf"]
             overlays = [f"/repo/boards/shields/ea3_rf24_v1/{shield}.overlay", cfg + "/half-update.overlay"]
